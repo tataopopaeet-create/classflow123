@@ -116,7 +116,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .wdg small{color:var(--mut);font-size:12px}
 .wdg b{display:block;font:700 20px var(--ft);margin-top:4px}
 
-*,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
+*,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
 input,textarea{-webkit-user-select:text;user-select:text}
 main.sel,main.sel *{-webkit-user-select:text;user-select:text}
 main.sel button{-webkit-user-select:none;user-select:none}
@@ -223,6 +223,7 @@ html::before{content:'';position:fixed;top:0;left:0;right:0;height:26px;backgrou
   <button id="t2" onclick="tab(2)"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Виджеты</button>
   <button id="t3" onclick="tab(3)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.4 0 2-1 1.5-2-.6-1.3.2-2.5 1.6-2.5H18a3 3 0 003-3c0-5-4-10.5-9-10.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/></svg>Темы</button>
   <button id="t7" onclick="tab(7)"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M15.5 11.5h.01M18 13.5h.01"/></svg>Игры</button>
+  <button id="t8" onclick="tab(8)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/></svg>Оценки</button>
   <button id="t6" onclick="tab(6)"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2zM8 8h8M8 12h8M8 16h5"/></svg>Д/З</button>
   <button id="t4" onclick="tab(4)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Настройки</button>
 </nav>
@@ -275,7 +276,7 @@ function fmt(m){m=((Math.floor(m+1e-6)%1440)+1440)%1440;return String(Math.floor
 function calc(d,so){var o=so?(BELLS.sec||0)/60:0;return d.items.slice(0,BELLS.p.length).map(function(x,i){var b=BELLS.p[i],n=BELLS.p[i+1],e=toMin(b.b);return {i:i+1,raw:(x.s||'').trim(),name:(x.s||'').trim()||('Урок '+(i+1)),a:toMin(b.a)+o,b:e+o,room:(x.r||'').trim(),off:!!x.off,brk:n?Math.max(0,toMin(n.a)-e):0}})}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},1600)}
-function tab(i){cur=i;HWD=null;HWWEEK=false;HWWK=0;ED=null;ODAY=null;ODCONF=false;PVC={};for(var k=0;k<8;k++)document.getElementById('t'+k).className=i==k?'on':'';document.getElementById('main').scrollTop=0;render()}
+function tab(i){cur=i;GRID=null;GRSEL=null;GRDEL=false;HWD=null;HWWEEK=false;HWWK=0;ED=null;ODAY=null;ODCONF=false;PVC={};for(var k=0;k<9;k++)document.getElementById('t'+k).className=i==k?'on':'';document.getElementById('main').scrollTop=0;render()}
 function clock(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 
 function home(){
@@ -395,7 +396,7 @@ function render(){
   nv.style.display=k?'none':'';m.style.paddingBottom=k?'24px':'';
   if(k){var sv=SET.w;SET.w={ring:0,next:0,prog:0,end:0,list:0};SET.w[k]=1;WMODE=k;var h=home();WMODE='';SET.w=sv;
     m.innerHTML=h+'<div class="acts" style="margin-top:8px"><button class="btn" onclick="location.hash=\'\'">В приложение</button></div>'}
-  else m.innerHTML=[home,sched,widgets,themes,settings,bells,hw,function(){return gamesPage()}][cur]();
+  else m.innerHTML=[home,sched,widgets,themes,settings,bells,hw,function(){return gamesPage()},grades][cur]();
   m.className=(cur==4&&!k)?'sel':'';m.scrollTop=y}
 function notifyHtml(){var on=Android.getNotify();return '<div class="wg" style="margin-bottom:18px"><div><b>Уведомления</b><small>Когда начинается урок: предмет и кабинет</small></div><button class="tg'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="Уведомления" onclick="toggleNotify()"></button></div>'}
 function newsOn(k){return SET[k]!==false}
@@ -424,7 +425,7 @@ function editor(){
   SZ.forEach(function(z){h+='<button class="chip'+(ED.size==z[0]?' on':'')+'" onclick="edSet(\'size\',\''+z[0]+'\')">'+z[1]+'</button>'});
   h+='</div>';
   return h+'<button class="btn pri" style="width:100%" onclick="edAdd()">Добавить на экран</button>'}
-window.onBack=function(){if(document.getElementById('hwv')){hwClose();return true}if(cur==6&&HWWEEK&&HWD==null){HWWEEK=false;render();return true}if(ODAY){ODAY=null;render();return true}if(ED){ED=null;render();return true}if(wm()){location.hash='';return true}if(cur!=0){tab(0);return true}return false};
+window.onBack=function(){if(document.getElementById('hwv')){hwClose();return true}if(cur==6&&HWWEEK&&HWD==null){HWWEEK=false;render();return true}if(cur==8&&GRID!=null){grBack();return true}if(ODAY){ODAY=null;render();return true}if(ED){ED=null;render();return true}if(wm()){location.hash='';return true}if(cur!=0){tab(0);return true}return false};
 function widgets(){if(window.Android&&ED)return editor();var h=widgetsWeb();if(!window.Android)return h;
   h=h.replace(/<button class="pinb"[^>]*>[^<]*<\/button>/g,'').replace(/<div class="hint" style="margin:0 4px 14px[^>]*>[^<]*<\/div>/,'');
   var i=h.indexOf('</div></div></div>')+18;return h.slice(0,i)+nativeW()+h.slice(i)}
@@ -866,6 +867,69 @@ function hwEditSave(){var x=hwItem(HWE);if(!x||HWEB)return;
   hwApi('/issues/'+x.id,{method:'PATCH',body:JSON.stringify({title:'Д/З '+d+' · '+s,body:JSON.stringify(o)})}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(j){
     x.s=s;x.t=t;x.d=d;x.raw=j.body||JSON.stringify(o);HWE=null;HWEB=false;HWETAG='';try{localStorage.setItem('cfhwc2',JSON.stringify(HWL))}catch(e){}toast('Изменено');render()}).catch(function(e){HWEB=false;
     toast(e==401||e==403||e==404?'Нет прав на запись. Проверь токен':'Не вышло сохранить. Проверь интернет')})}
+/* ===== Оценки ===== */
+var GR={max:5,thr:.5,list:[]},GRID=null,GRSEL=null,GRW=1,GRDEL=false,GRADD=false,GRNAME='',GRFRESH=false;
+try{var gj=JSON.parse(localStorage.getItem('cfmarks')||'null');if(gj&&Array.isArray(gj.list))GR=gj}catch(e){}
+/* система всегда пятибалльная; старые данные 10/12 сохраняем в копию */
+if(GR.max!=5){try{localStorage.setItem('cfmarks_old',JSON.stringify(GR))}catch(e){}
+  GR.list.forEach(function(s){s.m=s.m.filter(function(a){return a.v<=5});if(s.t>5)delete s.t});GR.max=5;grSave()}
+function grSave(){try{localStorage.setItem('cfmarks',JSON.stringify(GR))}catch(e){toast('Не удалось сохранить')}}
+function grItem(){return GR.list.filter(function(x){return x.id==GRID})[0]}
+function grSum(x){var s=0,w=0;x.m.forEach(function(a){s+=a.v*a.w;w+=a.w});return {s:s,w:w,avg:w?s/w:null}}
+function grF(n){return n==null?'—':(Math.round(n*100+1e-7)/100).toFixed(2).replace('.',',')}
+function grMark(avg){return Math.max(1,Math.min(GR.max,Math.floor(avg+1-GR.thr+1e-9)))}
+function grNum(n,a,b,c){var d=n%10,e=n%100;return n+' '+(d==1&&e!=11?a:d>=2&&d<=4&&(e<12||e>14)?b:c)}
+function grades(){
+  var x=GRID!=null&&grItem();if(x)return grPage(x);
+  var h='<div class="top"><div><h1>Оценки</h1><div class="date">Средний балл с учётом веса</div></div></div>';
+  GR.list.forEach(function(s){var r=grSum(s);h+='<button class="grh" onclick="grOpen('+s.id+')"><span class="nmx"><b>'+esc(s.n)+'</b><small>'+(s.m.length?grNum(s.m.length,'оценка','оценки','оценок'):'Оценок пока нет')+'</small></span><span class="grav">'+grF(r.avg)+'</span></button>'});
+  if(!GR.list.length)h+='<div class="empty">Добавь предмет и ставь в него оценки</div>';
+  if(GRADD)h+='<div class="card"><div class="lbl">НОВЫЙ ПРЕДМЕТ</div><input class="tin" id="grn" maxlength="40" placeholder="Название предмета" value="'+esc(GRNAME)+'" oninput="GRNAME=this.value" onkeydown="if(event.key==\'Enter\')grAdd()"><div class="acts"><button class="btn pri" onclick="grAdd()">Готово</button><button class="btn" onclick="grAddClose()">Отмена</button></div></div>';
+  else h+='<button class="btn pri" style="width:100%" onclick="grAddOpen()">Добавить предмет</button>';
+  return h}
+function grPage(x){
+  var r=grSum(x),sel=GRSEL!=null?x.m[GRSEL]:null,w=sel?sel.w:GRW,i,k='';
+  var h='<div class="top"><div style="min-width:0"><h1 style="overflow-wrap:anywhere">'+esc(x.n)+'</h1><div class="date">'+grNum(x.m.length,'оценка','оценки','оценок')+'</div></div><button class="badge" style="border:0;cursor:pointer" onclick="grBack()">← Назад</button></div>';
+  h+='<div class="card grbig"><small>Средний балл</small><div class="v">'+grF(r.avg)+'</div><small>'+(r.w?'Прогноз за период: '+grMark(r.avg):'Поставь первую оценку')+'</small></div>';
+  if(x.m.length)h+='<div class="card"><div class="lbl">МОИ ОЦЕНКИ · нажми, чтобы изменить</div><div class="grms">'+x.m.map(function(a,j){return '<button class="grm'+(GRSEL===j?' on':'')+'" onclick="grPick('+j+')"><b>'+a.v+'</b><small>вес '+a.w+'</small></button>'}).join('')+'</div></div>';
+  h+='<div class="card"><div class="lbl">'+(sel&&!GRFRESH?'ИЗМЕНИТЬ ОЦЕНКУ':'ПОСТАВИТЬ ОЦЕНКУ')+'</div><div class="grk">';
+  for(i=1;i<=GR.max;i++)h+='<button class="'+(sel&&sel.v==i?'on':'')+'" onclick="grPut('+i+')">'+i+'</button>';
+  h+='</div>';
+  if(sel){h+='<div class="lbl" style="margin-top:14px">ВЕС ОЦЕНКИ «'+sel.v+'»</div><div class="grk w">';
+    for(i=1;i<=10;i++)h+='<button class="'+(w==i?'on':'')+'" onclick="grWeight('+i+')">'+i+'</button>';
+    h+='</div><div class="acts" style="margin-top:12px"><button class="btn pri" onclick="grDone()">Готово</button><button class="btn" onclick="grRemove()">Удалить оценку</button></div>'}
+  h+='</div>';
+  h+=grWant(x,r);
+  h+='<button class="add skip" onclick="grDrop()">'+(GRDEL?'Точно удалить предмет со всеми оценками?':'Удалить предмет')+'</button>';
+  return h}
+/* сколько оценок g с весом w нужно, чтобы средний стал не меньше need */
+function grNeed(r,need,g,w){if(g<=need+1e-9)return null;return Math.max(1,Math.ceil((need*r.w-r.s)/(w*(g-need))-1e-9))}
+function grWant(x,r){
+  var t=x.t||GR.max,need=t-1+GR.thr,i,h='<div class="card"><div class="lbl">ХОЧУ ОЦЕНКУ</div><div class="grk">';
+  for(i=2;i<=GR.max;i++)h+='<button class="'+(t==i?'on':'')+'" onclick="grTarget('+i+')">'+i+'</button>';
+  h+='</div><div class="lbl" style="margin-top:14px">ОКРУГЛЕНИЕ В БОЛЬШУЮ СТОРОНУ</div><div class="chips" style="margin-bottom:10px">'+[.5,.6,.7].map(function(v){return '<button class="chip'+(GR.thr==v?' on':'')+'" onclick="grThr('+v+')">от ,'+Math.round(v*100)+'</button>'}).join('')+'</div>';
+  h+='<p style="margin:0 2px 8px;font-size:14px">Для «'+t+'» нужен средний балл <b>'+grF(need)+'</b></p>';
+  if(!r.w)return h+'<p class="hint">Сначала поставь хотя бы одну оценку.</p></div>';
+  if(r.avg>=need-1e-9)return h+'<p style="margin:0 2px;color:var(--mint);font-weight:700">Цель достигнута!</p></div>';
+  var rows='';
+  for(i=GR.max;i>need;i--){var n=grNeed(r,need,i,GRW);if(n<=50)rows+='<div class="gro"><span>Получить «'+i+'» с весом '+GRW+'</span><b>× '+n+'</b></div>'}
+  return h+(rows||'<p class="hint">С весом '+GRW+' цель практически недостижима. Попробуй вес побольше.</p>')+'</div>'}
+function grAddOpen(){GRADD=true;GRNAME='';render();var e=document.getElementById('grn');if(e){e.focus();e.scrollIntoView({block:'center'})}}
+function grAddClose(){GRADD=false;GRNAME='';render()}
+function grAdd(){var e=document.getElementById('grn'),n=(e.value||'').trim();if(!n){toast('Напиши название предмета');return}
+  if(GR.list.some(function(s){return s.n.toLowerCase()==n.toLowerCase()})){toast('Такой предмет уже есть');return}
+  e.blur();GRADD=false;GRNAME='';GR.list.push({id:Date.now(),n:n,m:[]});grSave();render()}
+function grOpen(id){GRADD=false;GRFRESH=false;GRID=id;GRSEL=null;GRDEL=false;GRW=1;render();document.getElementById('main').scrollTop=0}
+function grBack(){GRFRESH=false;GRID=null;GRSEL=null;GRDEL=false;render();document.getElementById('main').scrollTop=0}
+/* новая оценка сразу выделяется, и вес ставится именно ей; следующее нажатие на цифру добавляет ещё одну */
+function grPut(v){var x=grItem();if(GRSEL!=null&&!GRFRESH)x.m[GRSEL].v=v;else{x.m.push({v:v,w:1});GRSEL=x.m.length-1;GRFRESH=true;GRW=1}grSave();render()}
+function grDone(){GRSEL=null;GRFRESH=false;render()}
+function grWeight(w){if(GRSEL!=null)grItem().m[GRSEL].w=w;else GRW=w;grSave();render()}
+function grPick(j){GRSEL=GRSEL===j&&!GRFRESH?null:j;GRFRESH=false;render()}
+function grRemove(){grItem().m.splice(GRSEL,1);GRSEL=null;GRFRESH=false;grSave();render()}
+function grTarget(t){grItem().t=t;grSave();render()}
+function grThr(v){GR.thr=v;grSave();render()}
+function grDrop(){if(!GRDEL){GRDEL=true;render();return}GR.list=GR.list.filter(function(s){return s.id!=GRID});grSave();grBack()}
 window.addEventListener('hashchange',render);applyTheme();tab(0);syncNative();
 setInterval(function(){if(cur==0||wm())render()},1000);
 </script>
@@ -959,6 +1023,21 @@ nav button{font-size:7.5px!important;letter-spacing:-.2px}
 #gm .flt span i:first-child{border-radius:6px 2px 2px 6px}
 #gm .flt span i:last-child{border-radius:2px 6px 6px 2px}
 #gm .flt span.dead i{background:#c0303f;opacity:.45}
+.grh{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border-radius:18px;background:var(--s1);border:1px solid var(--ln);margin-bottom:10px;cursor:pointer}
+.grh .nmx{flex:1;min-width:0}.grh b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grh small{color:var(--mut);font-size:12px}
+.grav{flex:none;min-width:58px;text-align:center;padding:10px 8px;border-radius:14px;background:var(--s2);font:800 16px var(--ft);color:var(--ye)}
+.grbig{text-align:center;padding:18px 14px}.grbig .v{font:800 46px/1.1 var(--ft);color:var(--ye);margin:4px 0}.grbig small{color:var(--mut);font-size:13px}
+.grms{display:flex;flex-wrap:wrap;gap:8px}
+.grm{min-width:48px;padding:8px 10px;border-radius:14px;background:var(--s2);border:2px solid transparent;cursor:pointer;text-align:center;line-height:1.1}
+.grm b{display:block;font:800 19px var(--ft)}.grm small{font-size:10px;color:var(--mut)}.grm.on{border-color:var(--ye)}
+.grk{display:flex;flex-wrap:wrap;gap:8px}
+.grk button{flex:1 0 calc(20% - 8px);padding:13px 0;border-radius:14px;border:1px solid var(--ln);background:var(--s2);font:800 17px var(--ft);cursor:pointer}
+.grk button.on{background:var(--ye);color:var(--onye);border-color:var(--ye)}
+.grk.w button{font-size:14px;padding:10px 0}
+.gro{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ln);font-size:14px}.gro b{font-family:var(--ft)}
+nav{grid-template-columns:repeat(9,minmax(0,1fr))!important}
+nav button{font-size:7px!important;letter-spacing:-.35px;white-space:nowrap}
+@media(max-width:380px){nav{width:99%!important}nav button{font-size:6.5px!important}svg.i{width:18px;height:18px}}
 </style>
 <script>
 (function(){
@@ -1871,3 +1950,13 @@ window.gamesPage=page;
 </script>
 </body>
 </html>
+<style>
+html,body{overflow:hidden;width:100%;max-width:100%;overscroll-behavior:none}
+main{overflow-x:hidden!important;overscroll-behavior-x:none;min-width:0;max-width:100%}
+nav button{font-family:'Roboto Condensed',sans-serif-condensed,sans-serif!important;font-stretch:condensed;font-size:8px!important;font-weight:700!important;letter-spacing:-.2px;min-width:0;overflow:hidden;padding-left:0!important;padding-right:0!important}
+nav button{text-overflow:ellipsis}
+</style>
+<style>
+nav button{font-family:'HelveticaNeue-CondensedBold','Avenir Next Condensed','Roboto Condensed',sans-serif-condensed,sans-serif!important}
+.tin{font-size:16px!important}
+</style>
