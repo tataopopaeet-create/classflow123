@@ -859,7 +859,7 @@ function hwPut(path,b64,tries){return hwApi('/contents/'+path,{method:'PUT',body
 function hwAdd(){
   if(HWBUSY)return;
   var s=document.getElementById('hs').value.trim().slice(0,40)||'Без предмета',t=document.getElementById('ht').value.trim().slice(0,1000),d=document.getElementById('hd').value,ims=(HWF.im||[]).slice();
-  if(!t){toast('Напиши, что задали');return}if(!d){toast('Выбери день');return}if(!noBad(s,t,HWC.name||''))return;
+  if(!t){toast('Напиши, что задали');return}if(!d){toast('Выбери день');return}if(!noBad(s,t))return;
   HWBUSY=true;toast(ims.length?'Загружаю фото…':'Отправляю…');
   var paths=[],chain=Promise.resolve();
   ims.forEach(function(u){chain=chain.then(function(){var p='img/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.jpg';
