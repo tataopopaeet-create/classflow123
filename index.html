@@ -1243,14 +1243,14 @@ function specView(d){var s=S,r=(d.req||{})[HWC.uid];
   if(!d.g)return bar+'<p>Ты наблюдатель. Игроки выбирают игру…</p>';
   if(d.g=='s'&&d.s&&!d.s.f[i])return bar+'<p>'+nm(i)+' расставляет корабли…</p>';
   if(d.g=='x'){var m=P[i].u==xid(d)?'×':'○',w=winner(d.b);return bar+'<p>'+nm(i)+' играет '+m+' · '+(w?(w=='='?'ничья':w==m?'победил':'проиграл'):turn(d)==m?'его ход':'ход соперника')+'</p>'+xgrid(d.b,'gNo')}
-  return bar+povView(d,i,P[i],nm(i))}
+  return (d.g=='u'&&d.u?'':bar)+povView(d,i,P[i],nm(i))}
 /* вышел из дурака раньше других: смотришь за теми, кто ещё играет */
 function isOut(d){var i=seat(d);return !d.u.end&&i>=0&&!uIn(d.u,i)}
 function outView(d){var s=S,P=players(d),a=[],i;
   for(i=0;i<P.length;i++)if(uIn(d.u,i))a.push(i);
   i=a.indexOf(s.wi)>=0?s.wi:a[0];
   var nm=function(k){return esc(String(P[k].n||'Игрок'))};
-  return '<div class="spb"><span>🏆</span>'+a.map(function(k){return '<button class="btn'+(k==i?' pri':'')+'" onclick="gWho('+k+')">'+nm(k)+'</button>'}).join('')+'</div>'+povView(d,i,P[i],nm(i),1)}
+  return povView(d,i,P[i],nm(i),1)}
 /* экран игры глазами выбранного игрока: рисуем обычный экран игрока и убираем всё, чем можно ходить */
 function povView(d,i,p,name,own){var s=S,uid=HWC.uid,h='',
   v={d:d,num:s.num,busy:false,hs:-1,hp:[],es:-1,l:[]};
@@ -1263,11 +1263,14 @@ function povView(d,i,p,name,own){var s=S,uid=HWC.uid,h='',
   q('button,.acts,.card').forEach(function(e){e.remove()});
   q('[onclick]').forEach(function(e){e.removeAttribute('onclick')});
   if(d.g=='u'){
+    /* следить за игроком = нажать на его табличку; вышедших (без карт) выбрать нельзя тому, кто сам вышел */
+    q('.npl:not(.me)').forEach(function(e){var a=e.getAttribute('data-seat'),k=a==null?1-i:+a;
+      if(!own||uIn(d.u,k)){e.setAttribute('onclick','gWho('+k+')');e.classList.add('tap')}});
     var me=c.querySelector('.npl.me b');if(me)me.textContent=String(p.n||'Игрок');
     var menu=c.querySelector('.dmenu');if(menu){menu.textContent=own&&SURE?'✕?':'☰';menu.setAttribute('onclick',own?'gNMenu()':'gBack()')}
     var end=c.querySelector('.dend');if(end&&d.u.end)end.innerHTML='<div>'+(d.u.end==9?'Ничья!':d.u.end==i+1?name+' остался дураком':name+' победил!')+'</div>'}
   var box=document.createElement('div');box.appendChild(c);return box.innerHTML}
-(function(){var st=document.createElement('style');st.textContent='#gm .spb{display:flex;align-items:center;gap:6px;overflow-x:auto;margin:0 0 10px;padding:2px 0}#gm .spb span{flex:none;font-size:20px;margin:0 auto 0 0}#gm .spb button{flex:none;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 14px}#gm .spb button:last-child{margin-right:auto}#gm.du .spb{height:46px;margin:-20px -18px 0;padding:0 10px;background:#00303a;color:#fff}#gm.du .spb+.dtb{margin-top:0;height:calc(100dvh - 164px)}';document.head.appendChild(st)})();
+(function(){var st=document.createElement('style');st.textContent='#gm .npl.tap{cursor:pointer;border-color:#ffc857}#gm .npl.tap:active{filter:brightness(1.8)}#gm .spb{display:flex;align-items:center;gap:6px;overflow-x:auto;margin:0 0 10px;padding:2px 0}#gm .spb span{flex:none;font-size:20px;margin:0 auto 0 0}#gm .spb button{flex:none;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 14px}#gm .spb button:last-child{margin-right:auto}';document.head.appendChild(st)})();
 /* лобби: создать / присоединиться по коду */
 N.l='Лобби';I.l=function(){S={}};
 window.gLobby=function(m){gStart('l');S.step=m;draw()};
@@ -1407,7 +1410,7 @@ function uNetView(d){var s=S,u=d.u,me=seat(d),P=players(d),N=u.h.length,def=me==
   focus=N==2?1-me:def?(u.w!==me?u.w:u.att):u.def,
   msg=u.end?'':ph=='pdef'?'Отбей или возьми':ph=='ptake'?nm(u.def)+' берёт. Можешь подкинуть ещё':ph=='patt'?(u.t.length?'Подкидывай или жми «'+(N>2?'Пас':'Бито')+'»':'Твой ход: ходи под игрока '+nm(u.def)):def&&u.take?'Ты берёшь, могут подкинуть':'Ходит '+nm(u.w),
   hand=u.h[me].slice().sort(function(x,y){var a=dR(x)+(dS(x)==u.tr?100:0),b=dR(y)+(dS(y)==u.tr?100:0);return a-b||x-y});
-  var v={u:1,n:u.n,deck:u.deck,tc:u.tc,tr:u.tr,p:hand,b:N==2?u.h[1-me]:N==4?u.h[(me+2)%4]:[],t:u.t,lim:u.lim,att:def?'b':'p',ph:ph,msg:msg,busy:s.busy,end:u.end?(u.end==9?'Ничья!':u.end==me+1?'Ты остался дураком':N==2?'Ты победил!':'Ты победил! Дурак: '+nm(u.end-1)):''},h;
+  var v={u:1,gid:u.id,pov:me,n:u.n,deck:u.deck,tc:u.tc,tr:u.tr,p:hand,b:N==2?u.h[1-me]:N==4?u.h[(me+2)%4]:[],t:u.t,lim:u.lim,att:def?'b':'p',ph:ph,msg:msg,busy:s.busy,end:u.end?(u.end==9?'Ничья!':u.end==me+1?'Ты остался дураком':N==2?'Ты победил!':'Ты победил! Дурак: '+nm(u.end-1)):''},h;
   S=v;try{h=V.u()}finally{S=s}
   h=h.replace('<b>Евклид</b>',function(){return '<b>'+nm(focus)+'</b>'}).replace('onclick="gBack()">☰','onclick="gNMenu()">'+(SURE?'✕?':'☰'))
    .replace("gStart(\\'u\\')","gAgain()").replace("gStart('u')","gAgain()").replace('style="width:auto;padding:14px 28px"','style="flex:none;width:auto;padding:14px 28px"')
@@ -1852,14 +1855,14 @@ function dFace(c){var r=dR(c),k=dS(c),su=dSuit(k),lb=RL[r]||r,h='',co='<div clas
   else if(r==14)h+='<span class="pp ace" style="left:50%;top:50%"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.500" fill="#fbeeb9" stroke="#e8b62e" stroke-width="2"/><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="1.500 2"/></svg>'+su+'</span>';
   else h+='<div class="ct">'+dCourt(r,k==1||k==2)+'</div>';
   return h}
-function dCard(c,cls,f,w,st){return '<div class="pc'+(dS(c)==1||dS(c)==2?' rd':'')+(cls?' '+cls:'')+'" style="--w:'+(w||60)+'px;'+(st||'')+'"'+(f?' onclick="'+f+'"':'')+'>'+dFace(c)+'</div>'}
+function dCard(c,cls,f,w,st){return '<div data-c="'+c+'" class="pc'+(dS(c)==1||dS(c)==2?' rd':'')+(cls?' '+cls:'')+'" style="--w:'+(w||60)+'px;'+(st||'')+'"'+(f?' onclick="'+f+'"':'')+'>'+dFace(c)+'</div>'}
 function dBack(w,st,txt){return '<div class="pc bk" style="--w:'+w+'px;'+(st||'')+'">'+(txt!=null?'<b class="dbd">'+txt+'</b>':'')+'</div>'}
 var SHD='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z" fill="#fff"/></svg>',
     SWD='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 4l16 16M20 4L4 20M3 7l4-4M17 21l4-4M7 21l-4-4M21 7l-4-4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
 I.u=function(){S={u:1,pick:1}};
 V.u=function(){var s=S;
   if(s.pick)return '<p>Сколько карт в колоде?</p>'+[[24,'24 карты','9 — Туз, быстрая партия'],[36,'36 карт','6 — Туз, классика'],[52,'52 карты','2 — Туз, долгая партия']].map(function(o){return '<button class="btn m'+(o[0]==DK?' pri':'')+'" onclick="gDuN('+o[0]+')">'+o[1]+'<br><small>'+o[2]+'</small></button>'}).join('')+'<p>Играем против телефона, подкидной дурак. Первым ходит тот, у кого младший козырь</p>';
-  var nb=s.b.length,ob=nb>1?Math.min(26,250/(nb-1)):0,h='<div class="dtb"><div class="dtop">';
+  var nb=s.b.length,ob=nb>1?Math.min(26,250/(nb-1)):0,h='<div class="dtb" data-g="'+(s.gid||(s.gid=Math.random()))+'" data-pov="'+(s.pov||0)+'"><div class="dtop">';
   s.b.forEach(function(_,i){var k=i-(nb-1)/2;h+=dBack(62,'position:absolute;left:calc(50% + '+(k*ob)+'px - 31px);top:-52px;transform:rotate('+(-k*Math.min(4,30/nb))+'deg);transform-origin:50% 0')});
   var pTurn=!s.end&&!s.busy,myAct=pTurn&&(s.ph=='pdef'||s.ph=='patt'||s.ph=='ptake');
   h+='</div><div class="npl op'+(!s.end&&!myAct?' act':'')+'"><b>Евклид</b><span>'+(s.att=='b'?SWD:SHD)+'<em>'+nb+'</em></span><u></u></div>';
@@ -2050,6 +2053,126 @@ function poll(){if(!on()||G!='l'||document.hidden||busy||Date.now()-polled<3000)
     return r.json().then(function(l){if(n!=num)return;url=u;et=tag;var first=!seen;seen=seen||{};l.forEach(function(c){if(seen[c.id])return;seen[c.id]=1;var d=parse(c);
       if(!first&&d.k=='rx'&&d.u!=HWC.uid&&EM.indexOf(d.e)>=0)bubble(String(d.n).slice(0,20),d.e)})})}).catch(function(){}).then(function(){busy=false})}
 setInterval(function(){bar();poll()},500)})();
+/* ===== Дурак: анимации тасовки, раздачи и ходов ===== */
+(function(){
+var main=document.getElementById('main'),layer=null,prev=null,dealt={},hide={},wait={},busyUntil=0,gen=0,mo;
+if(!main||!document.body.animate)return;
+/* те же стили карт для летящих копий */
+var css='';Array.prototype.forEach.call(document.styleSheets,function(sh){try{Array.prototype.forEach.call(sh.cssRules,function(r){if(r.selectorText&&r.selectorText.indexOf('#gm .pc')>=0)css+=r.cssText.split('#gm ').join('#dfx ')})}catch(e){}});
+var st=document.createElement('style');st.textContent=css+'#dfx{position:fixed;left:0;top:0;width:0;height:0;z-index:45;pointer-events:none}#dfx .fly{position:absolute;left:0;top:0;will-change:transform}#dfx .fly>.pc{position:absolute!important;left:0!important;top:0!important;margin:0!important;transform:none!important;filter:none!important;box-shadow:0 6px 16px #000a}#dfx .glow>.pc{box-shadow:0 0 14px 4px #ffd76a!important}';document.head.appendChild(st);
+function ensure(){if(!layer){layer=document.createElement('div');layer.id='dfx';document.body.appendChild(layer)}return layer}
+function all(e,q){return Array.prototype.slice.call(e.querySelectorAll(q))}
+function reset(){gen++;hide={};wait={};busyUntil=0;if(layer)layer.textContent=''}
+function tilt(c,def){return ((c*37)%17)-8+(def?10:0)}
+function angle(e){var t=getComputedStyle(e).transform;if(!t||t=='none')return 0;var m=t.match(/matrix\(([^)]+)\)/);if(!m)return 0;var a=m[1].split(',');return Math.atan2(+a[1],+a[0])*180/Math.PI}
+function pos(e){var r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:e.offsetWidth,a:angle(e),el:e}}
+function seatPos(tb,cls){var r=tb.getBoundingClientRect(),W=r.width,p={lf:[23,321],rt:[W-23,321],ul:[64,16],ur:[W-64,16],tc:[W/2,16],op:[W/2,16]}[cls];return {x:r.left+p[0],y:r.top+p[1],w:40,a:0}}
+function read(tb){
+  var s={gid:tb.getAttribute('data-g'),pov:tb.getAttribute('data-pov'),table:{},hand:{},seats:{},deck:null};
+  all(tb,'.tbl .pc[data-c]').forEach(function(e){var c=+e.getAttribute('data-c');e.style.transform='rotate('+tilt(c,e.classList.contains('dd'))+'deg)';s.table[c]=pos(e)});
+  all(tb,'.dbot .pc[data-c]').forEach(function(e){s.hand[+e.getAttribute('data-c')]=pos(e)});
+  all(tb,'.npl:not(.me)').forEach(function(p){var cls=['lf','rt','ul','ur','tc','op'].filter(function(k){return p.classList.contains(k)})[0],em=p.querySelector('em');
+    if(!em)return;var id=p.getAttribute('data-seat')||'op';
+    if(!em.hasAttribute('data-n'))em.setAttribute('data-n',em.textContent);
+    s.seats[id]={cls:cls,n:+em.getAttribute('data-n'),em:em,p:seatPos(tb,cls),backs:[]}});
+  var ids=Object.keys(s.seats);
+  all(tb,'.dtop>.pc.bk,.dside>.pc.bk,:scope>.pc.bk').forEach(function(e){var r=pos(e),best=null,bd=1e12;
+    ids.forEach(function(k){var q=s.seats[k].p,d=(q.x-r.x)*(q.x-r.x)+(q.y-r.y)*(q.y-r.y);if(d<bd){bd=d;best=k}});
+    if(best!=null)s.seats[best].backs.push(e)});
+  var dk=tb.querySelector('.ddeck');if(dk){var r=dk.getBoundingClientRect();s.deck={x:r.left+r.width/2,y:r.top+58,w:80,a:0,el:dk}}
+  return s}
+/* спрятать настоящие карты, пока летят копии */
+function apply(s){
+  [s.table,s.hand].forEach(function(z){Object.keys(z).forEach(function(c){z[c].el.style.visibility=hide[c]?'hidden':''})});
+  Object.keys(s.seats).forEach(function(k){var q=s.seats[k],n=wait[k]||0,L=q.backs.length;
+    q.backs.forEach(function(e,i){e.style.visibility=i>=L-n?'hidden':''});
+    var t=String(Math.max(0,q.n-n));if(q.em.textContent!=t)q.em.textContent=t});
+  if(s.deck)s.deck.el.style.visibility=hide.deck?'hidden':''}
+function refresh(){var tb=main.querySelector('#gm .dtb');if(tb){var s=read(tb);apply(s);prev=s}mo.takeRecords()}
+function node(card,w){var d=document.createElement('div');d.innerHTML=card==null?dBack(w):dCard(card,'',null,w);return d.firstChild}
+function tr(x,y,w,a,sc,sx){return 'translate('+(x-w/2)+'px,'+(y-w*.725)+'px) rotate('+a+'deg) scale('+(sc*(sx==null?1:sx))+','+sc+')'}
+/* один полёт: face — какая карта (null = рубашка), flip — перевернуть по дороге */
+function fly(o){
+  var g=gen,w=o.w||o.to.w||60,el=document.createElement('div');el.className='fly'+(o.glow?' glow':'');
+  el.style.width=w+'px';el.style.height=w*1.45+'px';el.style.visibility='hidden';
+  var a=node(o.flip?null:o.face,w);el.appendChild(a);var b=null;if(o.flip){b=node(o.face,w);b.style.visibility='hidden';el.appendChild(b)}
+  ensure().appendChild(el);
+  var f=o.from,t=o.to,s0=f.w/w,s1=t.w/w,mx=o.via?o.via.x:(f.x+t.x)/2,my=o.via?o.via.y:(f.y+t.y)/2-30,pk=o.peak||Math.max(s0,s1)*1.15,a1=t.a+(o.spin||0),am=(f.a+a1)/2;
+  var keys=[{transform:tr(f.x,f.y,w,f.a,s0),offset:0},
+    {transform:tr((f.x+mx)/2,(f.y+my)/2,w,(f.a+am)/2,(s0+pk)/2,o.flip?.06:1),offset:.28},
+    {transform:tr(mx,my,w,am,pk),offset:.55},
+    {transform:tr(t.x,t.y,w,a1,s1*(o.pop?1.14:1)),offset:.86},
+    {transform:tr(t.x,t.y,w,a1,s1),offset:1}];
+  setTimeout(function(){if(g!=gen)return;el.style.visibility='';
+    var an=el.animate(keys,{duration:o.dur,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'});
+    if(b)setTimeout(function(){a.style.visibility='hidden';b.style.visibility=''},o.dur*.14);
+    var done=function(){if(g!=gen)return;el.remove();if(o.end){o.end();refresh()}};
+    an.onfinish=done},o.delay||0)}
+/* тасовка: колода делится пополам, карты вперемешку падают в стопку и она уезжает на место */
+function shuffle(c,deck){
+  var g=gen,w=64,N=7,els=[];
+  function mk(z){var el=document.createElement('div');el.className='fly';el.style.width=w+'px';el.style.height=w*1.45+'px';el.style.zIndex=z;el.appendChild(node(null,w));ensure().appendChild(el);return el}
+  for(var i=0;i<N*2;i++){var side=i%2?1:-1,k=i>>1,el=mk(i),y=c.y-k*2;els.push(el);
+    var land=.42+i*.022;
+    el.animate([{transform:tr(c.x,y,w,90,1),offset:0},
+      {transform:tr(c.x+side*52,y,w,90+side*14,1),offset:.2},
+      {transform:tr(c.x+side*40,y-18,w,90+side*32,1),offset:Math.min(land-.08,.36)},
+      {transform:tr(c.x,c.y-i,w,90,1),offset:land},
+      {transform:tr(c.x,c.y-i,w,90,1),offset:.8},
+      {transform:tr(deck.x,deck.y-i*.5,w,0,deck.w/w),offset:1}],{duration:1400,easing:'ease-in-out',fill:'forwards'})}
+  setTimeout(function(){els.forEach(function(e){e.remove()});if(g==gen){delete hide.deck;refresh()}},1420)}
+function deal(s,tb){
+  var ids=Object.keys(s.seats),hand=Object.keys(s.hand).map(Number).sort(function(a,b){return s.hand[a].x-s.hand[b].x});
+  var order=['me'].concat(ids.sort(function(a,b){var o={lf:0,ul:1,op:2,tc:2,ur:3,rt:4};return o[s.seats[a].cls]-o[s.seats[b].cls]}));
+  var rounds=hand.length;ids.forEach(function(k){rounds=Math.max(rounds,s.seats[k].n);wait[k]=s.seats[k].n});
+  hand.forEach(function(c){hide[c]=1});hide.deck=1;
+  var tbl=tb.querySelector('.tbl').getBoundingClientRect(),c={x:tbl.left+tbl.width/2,y:tbl.top+tbl.height/2},t=1450,step=Math.min(95,2600/(rounds*order.length));
+  shuffle(c,s.deck);
+  for(var r=0;r<rounds;r++)order.forEach(function(k){
+    if(k=='me'){var card=hand[r];if(card==null)return;var to=s.hand[card];
+      fly({face:card,flip:1,from:s.deck,to:to,w:to.w,dur:520,delay:t,via:{x:c.x,y:c.y+30},peak:1.2,end:function(){delete hide[card]}})}
+    else{var q=s.seats[k];if(r>=q.n)return;
+      fly({face:null,from:s.deck,to:q.p,w:46,dur:380,delay:t,spin:360,end:function(){if(wait[k])wait[k]--}})}
+    t+=step});
+  busyUntil=Date.now()+t+450}
+function diff(a,b){
+  var base=Math.max(0,busyUntil-Date.now()),lost={},got={},k;
+  for(k in b.seats){if(!a.seats[k])continue;var d=b.seats[k].n-a.seats[k].n;if(d<0)lost[k]=-d;else if(d>0)got[k]=d}
+  var taken=[],gone=[],i=0;
+  Object.keys(a.table).forEach(function(c){if(!b.table[c]){if(b.hand[c])taken.push(c);else gone.push(c)}});
+  /* выложенные на стол */
+  Object.keys(b.table).forEach(function(c){if(a.table[c])return;var from=a.hand[c],own=!!from;
+    if(!from){var w=Object.keys(lost)[0]||Object.keys(b.seats).filter(function(k){return b.seats[k].n<=(a.seats[k]||{}).n})[0];
+      if(w==null)return;if(lost[w]&&!--lost[w])delete lost[w];from=b.seats[w].p}
+    hide[c]=1;var to=b.table[c];
+    fly({face:+c,flip:!own,from:from,to:to,w:to.w,dur:430,delay:base,pop:1,glow:!own,peak:1.35,end:function(){delete hide[c]}})});
+  /* «беру»: карты со стола уходят игроку; «бито»: улетают в сторону */
+  var taker=Object.keys(got).filter(function(k){return gone.length&&got[k]>=gone.length})[0];
+  taken.forEach(function(c){hide[c]=1;var to=b.hand[c];fly({face:+c,from:a.table[c],to:to,w:to.w,dur:420,delay:base+(i++)*70,end:function(){delete hide[c]}})});
+  if(taker!=null){got[taker]-=gone.length;if(!got[taker])delete got[taker];
+    wait[taker]=(wait[taker]||0)+gone.length;
+    gone.forEach(function(c){fly({face:+c,from:a.table[c],to:b.seats[taker].p,w:56,dur:420,delay:base+(i++)*70,spin:200,end:function(){if(wait[taker])wait[taker]--}})})}
+  else gone.forEach(function(c){var f=a.table[c];fly({face:+c,from:f,to:{x:-60,y:f.y-40+Math.random()*80,w:34,a:0},w:56,dur:520,delay:base+(i++)*55,spin:-240})});
+  /* добор из колоды */
+  if(!b.deck)return;var t=base+(i?360:80);
+  Object.keys(b.hand).forEach(function(c){if(a.hand[c]||a.table[c])return;hide[c]=1;var to=b.hand[c];
+    fly({face:+c,flip:1,from:b.deck,to:to,w:to.w,dur:500,delay:t,peak:1.2,end:function(){delete hide[c]}});t+=110});
+  Object.keys(got).forEach(function(k){for(var j=0;j<got[k];j++){wait[k]=(wait[k]||0)+1;
+    fly({face:null,from:b.deck,to:b.seats[k].p,w:46,dur:380,delay:t,spin:360,end:function(){if(wait[k])wait[k]--}});t+=110}})}
+function update(){
+  var tb=main.querySelector('#gm .dtb');
+  if(!tb){if(prev){prev=null;reset()}return}
+  var s=read(tb),same=prev&&prev.gid==s.gid&&prev.pov==s.pov;
+  if(!same){reset();
+    var fresh=!dealt[s.gid]&&!Object.keys(s.table).length&&Object.keys(s.hand).length==6&&Object.keys(s.seats).every(function(k){return s.seats[k].n==6})&&s.deck;
+    dealt[s.gid]=1;if(fresh)deal(s,tb)}
+  else diff(prev,s);
+  apply(s);prev=s}
+mo=new MutationObserver(function(){try{update()}catch(e){reset();prev=null;console.error(e)}mo.takeRecords()});
+mo.observe(main,{childList:true,subtree:true});
+document.addEventListener('visibilitychange',reset);
+})();
+
 window.gamesPage=page;
 })();
 </script>
