@@ -1328,17 +1328,33 @@ function outView(d){var s=S,P=players(d),a=[],i;
   i=a.indexOf(s.wi)>=0?s.wi:a[0];
   var nm=function(k){return esc(String(P[k].n||'Игрок'))};
   return povView(d,i,P[i],nm(i),1)}
+/* вышел в уно раньше других: видишь карты тех, кто ещё играет */
+function qOut(d){var u=d.uno,i=seat(d);return !u.end&&i>=0&&!u.h[i].length}
+function qOutView(d){var s=S,P=players(d),a=[],i;
+  for(i=0;i<P.length;i++)if(d.uno.h[i].length)a.push(i);
+  i=a.indexOf(s.wi)>=0?s.wi:a[0];
+  var nm=function(k){return esc(String(P[k].n||'Игрок'))};
+  return povView(d,i,P[i],nm(i),1)}
 /* экран игры глазами выбранного игрока: рисуем обычный экран игрока и убираем всё, чем можно ходить */
 function povView(d,i,p,name,own){var s=S,uid=HWC.uid,h='',
-  v={d:d,num:s.num,busy:false,hs:-1,hp:[],es:-1,l:[]};
+  v={d:d,num:s.num,busy:false,qx:s.qx,hs:-1,hp:[],es:-1,l:[]};
   if(d.g=='s'&&d.s){v.br=d.s.id;v.bm=s.wg===d.s.id&&s.wp===i?s.bm:d.s.m;v.ph='wait';v.sel=-1}
   try{HWC.uid=p.u;S=v;
     if(d.g=='uno'&&d.uno)h=qView(d);else if(d.g=='u'&&d.u)h=uNetView(d);else if(d.g=='h'&&d.h)h=hNetView(d);else if(d.g=='e'&&d.e)h=eNetView(d);else if(d.g=='s'&&d.s)h=sNetView(d)
   }finally{HWC.uid=uid;S=s}
   if(d.g=='s'&&d.s){s.bm=v.bm;s.wg=d.s.id;s.wp=i}
   var t=document.createElement('template');t.innerHTML=h;var c=t.content,q=function(x){return Array.prototype.slice.call(c.querySelectorAll(x))};
+  var menu=own&&d.g=='uno'&&c.querySelector('.dmenu'),mc=menu&&menu.getAttribute('onclick');
   q('button,.acts,.card').forEach(function(e){e.remove()});
   q('[onclick]').forEach(function(e){e.removeAttribute('onclick')});
+  if(d.g=='uno'&&own){
+    if(menu)menu.setAttribute('onclick',mc);
+    var P=players(d),me=c.querySelector('.npl.me b'),tx=c.querySelector('.qturn');
+    if(me)me.textContent=String(p.n||'Игрок');
+    if(tx)tx.textContent='Ты вышел! Смотришь: '+String(p.n||'Игрок')+(d.uno.w===i?' (ходит)':' · ходит '+String(P[d.uno.w].n||'Игрок'));
+    q('.npl:not(.me)').forEach(function(e){var k=+e.getAttribute('data-p');
+      if(d.uno.h[k].length){e.setAttribute('onclick','gWho('+k+')');e.classList.add('tap')}});
+  }
   if(d.g=='u'){
     /* следить за игроком = нажать на его табличку; вышедших (без карт) выбрать нельзя тому, кто сам вышел */
     q('.npl:not(.me)').forEach(function(e){var a=e.getAttribute('data-seat'),k=a==null?1-i:+a;
@@ -1398,7 +1414,7 @@ V.l=function(){
     code='<div class="card"><div style="color:var(--mut)">Код лобби</div><div style="font-size:38px;font-weight:800;letter-spacing:5px;margin:6px 0">'+S.num+'</div><button class="btn" onclick="gCopy()">Скопировать код</button></div>';
   if(seat(d)<0&&(isW(d)||(d.k=='cfl'?!!d.o:d.g||d.p.length>=d.max)))return specView(d);
   if(d.k=='cfm'){
-    if(d.g=='uno'&&d.uno&&seat(d)>=0)return qView(d);
+    if(d.g=='uno'&&d.uno&&seat(d)>=0)return qOut(d)?qOutView(d):qView(d);
     if(d.g=='u'&&d.u&&seat(d)>=0)return isOut(d)?outView(d):uNetView(d);
     if(seat(d)<0){if(!d.g&&d.p.length<d.max){var id=S.num;setTimeout(function(){if(S.num==id)rejoin(id)},300);return '<p>Вхожу в лобби…</p>'}return '<p>Игра уже началась без тебя</p>'}
     var host=d.x==HWC.uid,full=d.p.length>=d.max;if(!full)setTimeout(scan);
@@ -1410,7 +1426,7 @@ V.l=function(){
   if(d.g=='e'&&d.e)return eNetView(d);
   if(d.g=='s'&&d.s)return sNetView(d);
   if(d.g=='u'&&d.u)return uNetView(d);
-  if(d.g=='uno'&&d.uno)return qView(d);
+  if(d.g=='uno'&&d.uno)return qOut(d)?qOutView(d):qView(d);
   var xs=xid(d)==d.x,names='<p>'+esc(String(xs?d.xn:(d.on||'Игрок')))+' (×) и '+esc(String(xs?(d.on||'Игрок'):d.xn))+' (○)</p>';
   if(!d.g)return code+'<p>Соперник: <b>'+oppName(d)+'</b></p><p>Выберите игру. Цвет определится случайно</p><button class="btn m pri" onclick="gPick(\'x\')">Крестики-нолики</button><button class="btn m pri" onclick="gPick(\'h\')">Шашки</button><button class="btn m pri" onclick="gPick(\'e\')">Шахматы</button><button class="btn m pri" onclick="gPick(\'s\')">Морской бой</button><button class="btn m pri" onclick="gPick(\'uno\')">Уно</button><p>Дурак: сколько карт в колоде?</p>'+grid(3,[24,36,52].map(function(k){return '<button class="btn pri" onclick="gPick(\'u\','+k+')">'+k+'</button>'}).join(''));
   var w=winner(d.b);
@@ -2027,7 +2043,7 @@ window.gQCol=function(k){qSend('play',S.qw,k)};
 function qStart(n,all){S={};locSet(S,Object.assign(locD('uno',n),{uno:qNew(n,all)}))}
 window.gQN=function(n){qStart(n,DQ)};
 var DQ=0;window.gQMode=function(m){DQ=m;draw()};
-I.q=function(){S={}};V.q=function(){return S.d?qView(S.d):'<p>Когда заканчивается игра?</p>'+[['До первого вышедшего','Кто первым сбросил все карты, тот победил'],['Пока не останется один','Вышедшие смотрят, остальные играют дальше']].map(function(o,m){return '<button class="btn m'+(m==DQ?' pri':'')+'" onclick="gQMode('+m+')">'+(m==DQ?'✓ ':'')+o[0]+'<br><small>'+o[1]+'</small></button>'}).join('')+nBtns(0,'gQN')};
+I.q=function(){S={}};V.q=function(){return S.d?(qOut(S.d)?qOutView(S.d):qView(S.d)):'<p>Когда заканчивается игра?</p>'+[['До первого вышедшего','Кто первым сбросил все карты, тот победил'],['Пока не останется один','Вышедшие смотрят, остальные играют дальше']].map(function(o,m){return '<button class="btn m'+(m==DQ?' pri':'')+'" onclick="gQMode('+m+')">'+(m==DQ?'✓ ':'')+o[0]+'<br><small>'+o[1]+'</small></button>'}).join('')+nBtns(0,'gQN')};
 I.u=function(){S={u:1,pick:1}};
 V.u=function(){var s=S;
   if(s.loc||(s.d&&s.d.loc))return uNetView(s.d);
