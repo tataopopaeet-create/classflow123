@@ -1956,7 +1956,7 @@ function qNew(n,all){var a=[],c,v,i;for(c=0;c<4;c++)for(v=0;v<13;v++){a.push(c*1
   var u={id:Math.random(),h:[],deck:a,pile:[],w:rnd(n),dir:1,end:0,dr:null,msg:'',all:all?1:0,out:[]};
   for(i=0;i<n;i++)u.h.push(a.splice(0,7));
   for(i=0;a[i]>=60||a[i]%15>9;)i++;u.top=a.splice(i,1)[0];u.col=u.top/15|0;return u}
-function qOk(u,c,h){if(c%15==14&&c>=60&&h&&h.some(function(x){return x<60&&(x/15|0)==u.col}))return false;return c>=60||(c/15|0)==u.col||(u.top<60&&c%15==u.top%15)}
+function qOk(u,c,h){return c>=60||(c/15|0)==u.col||(u.top<60&&c%15==u.top%15)}
 function qDraw(u,i,n){while(n--){if(!u.deck.length){u.deck=qShuf(u.pile);u.pile=[]}if(u.deck.length)u.h[i].push(u.deck.pop())}}
 function qNext(u,k){var n=u.h.length,i=u.w;while(k--){do i=(i+u.dir+n)%n;while(!u.h[i].length)}return i}
 function qAct(u,me,k,c,col,said){if(u.end||u.w!==me)return false;var h=u.h[me],n=u.h.length;
