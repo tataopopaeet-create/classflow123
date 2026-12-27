@@ -46,7 +46,7 @@ h1{font:800 22px/1.1 var(--ft);margin:0}
 .gap::before{content:"";width:2px;height:22px;background:repeating-linear-gradient(var(--ln) 0 4px,transparent 4px 8px)}
 .gap span{padding:4px 10px;border-radius:99px;background:var(--s1);border:1px dashed var(--ln)}
 .gap.now span{background:var(--ye);color:var(--onye);border:1px solid var(--ye);font-weight:700}
-.days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.days{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:14px}
 .day{padding:13px 0;border-radius:16px;border:1px solid var(--ln);background:var(--s1);font:700 13px var(--ft);cursor:pointer}
 .day.on{background:var(--ye);color:var(--onye);border-color:var(--ye)}
 .panel{border-radius:22px;background:var(--s1);border:1px solid var(--ln);padding:6px 16px;margin-bottom:14px}
@@ -225,19 +225,20 @@ html::before{content:'';position:fixed;top:0;left:0;right:0;height:26px;backgrou
 <div class="toast" id="toast"></div>
 <script>
 var DN=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
-var SH=['Пн','Вт','Ср','Чт','Пт'];
+var SH=['Пн','Вт','Ср','Чт','Пт','Сб'];
 var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 var DEF=['Математика','Физика','Английский язык','История','Литература'];
 var BR=[5,10,15,20,10];
 function mk(){return {start:'08:30',items:DEF.map(function(n,i){return {s:n,dur:45,brk:BR[i]}})}}
 var DAYS={};for(var d=1;d<=5;d++)DAYS[d]=mk();
 try{var raw=localStorage.getItem('classflow2');if(raw){var p=JSON.parse(raw);if(p&&p[1]&&p[1].items)DAYS=p}}catch(e){}
-function bellsFrom(days){var best=null;for(var i=1;i<=5;i++){var d=days[i];if(d&&d.items&&(!best||d.items.length>best.items.length))best=d}
+if(!DAYS[6])DAYS[6]={start:'08:30',items:[]};
+function bellsFrom(days){var best=null;for(var i=1;i<=6;i++){var d=days[i];if(d&&d.items&&(!best||d.items.length>best.items.length))best=d}
   if(!best||!best.items.length)return {p:[{a:'08:30',b:'09:15'}]};
   var t=toMin(best.start||'08:30'),p=[];best.items.forEach(function(x){var du=x.dur||45;p.push({a:fmt(t),b:fmt(t+du)});t+=du+(x.brk==null?10:x.brk)});return {p:p}}
 var BELLS=bellsFrom(DAYS);
 try{var rb=localStorage.getItem('classflow2b');if(rb){var pb=JSON.parse(rb);if(pb&&pb.p&&pb.p.length)BELLS=pb}}catch(e){}
-var cur=0,wd0=new Date().getDay(),edit=(wd0==0||wd0==6)?1:wd0;
+var cur=0,wd0=new Date().getDay(),edit=1;
 var T=[['sunset','Закат','#120a1c','#1d1229','#291a3b','#3a2755','#fbf3ff','#a591bd','#ff5d73','#ff8a5d','#ffc857','#2a0008','#2b1c00'],
 ['ocean','Океан','#06121f','#0c1d31','#12304d','#1d4468','#eaf6ff','#8bb0cf','#2ea8ff','#5ad1ff','#7cf0d6','#021526','#032a22'],
 ['mint','Мята','#07140f','#0d2119','#143328','#1f4a3a','#eefff6','#8fbfa8','#34d399','#6ee7b7','#fde68a','#022415','#2e2400'],
@@ -255,6 +256,11 @@ var WK=['ring','next','prog','end','list'],BK=null;
 var SET={theme:'sunset',w:{ring:1,next:1,prog:1,end:0,list:1}};
 try{var rs=localStorage.getItem('classflow2s');if(rs){var ps=JSON.parse(rs);if(ps&&ps.theme&&ps.w)SET=ps}}catch(e){}
 function saveS(){try{localStorage.setItem('classflow2s',JSON.stringify(SET))}catch(e){}}
+function satOn(){return SET.sat!==0}
+function lastDay(){return satOn()?6:5}
+function dayNums(){return satOn()?[1,2,3,4,5,6]:[1,2,3,4,5]}
+edit=(wd0==0||wd0>lastDay())?1:wd0;
+function togSat(){SET.sat=satOn()?0:1;if(edit>lastDay())edit=1;saveS();syncNative();render()}
 var LT={paper:1,pastel:1,sheet:1,minimal:1},NB={pastel:'paper',sheet:'paper',minimal:'paper',neon:'sakura'},HB=[['sunset',352],['sakura',330],['ocean',203],['mint',160],['graphite',255]];
 function hx(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;var a=s*Math.min(l,1-l),f=function(n){var k=(n+h/30)%12,c=l-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(255*c).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
 function lm(c){var v=[1,3,5].map(function(i){var x=parseInt(c.slice(i,i+2),16)/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
@@ -270,11 +276,11 @@ function fmt(m){m=((Math.floor(m+1e-6)%1440)+1440)%1440;return String(Math.floor
 function calc(d,so){var o=so?(BELLS.sec||0)/60:0;return d.items.slice(0,BELLS.p.length).map(function(x,i){var b=BELLS.p[i],n=BELLS.p[i+1],e=toMin(b.b);return {i:i+1,raw:(x.s||'').trim(),name:(x.s||'').trim()||('Урок '+(i+1)),a:toMin(b.a)+o,b:e+o,room:(x.r||'').trim(),off:!!x.off,brk:n?Math.max(0,toMin(n.a)-e):0}})}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},1600)}
-function tab(i){cur=i;GRID=null;GRSEL=null;GRDEL=false;HWD=null;HWWEEK=false;HWWK=0;ED=null;ODAY=null;ODCONF=false;HOL=null;PVC={};for(var k=0;k<9;k++)document.getElementById('t'+k).className=i==k?'on':'';document.getElementById('main').scrollTop=0;render()}
+function tab(i){cur=i;GRIMP=false;GRINP='';GRID=null;GRSEL=null;GRDEL=false;HWD=null;HWWEEK=false;HWWK=0;ED=null;ODAY=null;ODCONF=false;HOL=null;PVC={};for(var k=0;k<9;k++)document.getElementById('t'+k).className=i==k?'on':'';document.getElementById('main').scrollTop=0;render()}
 function clock(s){s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 
 function home(){
-  var now=new Date(),wd=now.getDay(),we=wd==0||wd==6,di=we?1:wd,dt=new Date(now);if(we)dt.setDate(dt.getDate()+(wd==0?1:2));var ov=ovFor(ymd(dt)),LA=calc(ov?{items:ov}:DAYS[di],1),L=LA.filter(function(l){return !l.off});L.forEach(function(l,i){var n=L[i+1];l.brk=n?Math.max(0,n.a-l.b):0});
+  var now=new Date(),wd=now.getDay(),we=wd==0||wd>lastDay(),di=we?1:wd,dt=new Date(now);if(we)dt.setDate(dt.getDate()+(wd==0?1:2));var ov=ovFor(ymd(dt)),LA=calc(ov?{items:ov}:DAYS[di],1),L=LA.filter(function(l){return !l.off});L.forEach(function(l,i){var n=L[i+1];l.brk=n?Math.max(0,n.a-l.b):0});
   var nm=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
   var st='after',idx=-1,brk=false;
   if(we)st='weekend';
@@ -322,7 +328,7 @@ function sched(){
   if(ODAY)return odHtml();
   var d=DAYS[edit],L=calc(d);
   var h='<div class="top"><div><h1>Предметы</h1><div class="date">Время урока берётся из вкладки «Звонки»</div></div></div><div class="days">';
-  SH.forEach(function(n,i){h+='<button class="day'+(edit==i+1?' on':'')+'" onclick="setDay('+(i+1)+')">'+n+'</button>'});
+  SH.slice(0,lastDay()).forEach(function(n,i){h+='<button class="day'+(edit==i+1?' on':'')+'" onclick="setDay('+(i+1)+')">'+n+'</button>'});
   h+='</div>';
   L.forEach(function(l,i){
     h+='<div class="card"'+(d.items[i].off?' style="opacity:.55"':'')+'><div class="head"><div class="dot">'+l.i+'</div><input type="text" maxlength="30" placeholder="Предмет" value="'+esc(d.items[i].s)+'" oninput="setName('+i+',this.value)"><input class="room" type="text" maxlength="8" aria-label="Кабинет" placeholder="Каб." value="'+esc(d.items[i].r||'')+'" oninput="setRoom('+i+',this.value)"><button class="x" aria-label="Удалить урок" onclick="del('+i+')">×</button></div><div class="rng">'+fmt(l.a)+' – '+fmt(l.b)+(i<L.length-1&&l.brk>0?' · перемена '+l.brk+' мин':'')+'</div><div class="set" style="padding:10px 0 0"><span style="font-size:13px;color:var(--mut)">Урока нет (пропустить)</span><button class="tg'+(d.items[i].off?' on':'')+'" role="switch" aria-checked="'+(d.items[i].off?'true':'false')+'" aria-label="Урока нет" onclick="setOff('+i+')"></button></div></div>'});
@@ -346,7 +352,7 @@ function bells(){
     +(n?'<div class="set" style="padding:12px 0 0"><span style="font-size:13px;color:'+(g<0?'var(--co)':'var(--mut)')+'">'+(g<0?'Пересекается со следующим':'Перемена после урока, мин')+'</span><div class="stp"><button aria-label="Меньше" onclick="bumpBrk('+i+',-5)">−</button><input type="number" inputmode="numeric" value="'+g+'" onchange="setBrk('+i+',this.value)"><button aria-label="Больше" onclick="bumpBrk('+i+',5)">+</button></div></div>':'<div class="rng">последний урок</div>')+'</div>'});
   if(P.length<12)h+='<button class="add" onclick="addB()">+ Добавить урок</button>';
   return h}
-function trim(){for(var d=1;d<=5;d++)if(DAYS[d].items.length>BELLS.p.length)DAYS[d].items.length=BELLS.p.length}
+function trim(){for(var d=1;d<=6;d++)if(DAYS[d].items.length>BELLS.p.length)DAYS[d].items.length=BELLS.p.length}
 function setBrk(i,v){var P=BELLS.p,n=P[i+1];if(!n)return;v=parseInt(v,10);if(isNaN(v))v=0;v=Math.min(120,Math.max(0,v));
   var d=v-(toMin(n.a)-toMin(P[i].b));if(toMin(P[P.length-1].b)+d>=1440){toast('Не помещается в день');render();return}
   for(var j=i+1;j<P.length;j++){P[j].a=fmt(toMin(P[j].a)+d);P[j].b=fmt(toMin(P[j].b)+d)}save();render()}
@@ -361,7 +367,7 @@ function fillB(){var g=function(id){return document.getElementById(id).value},st
 function schedOld(){
   var d=DAYS[edit],L=calc(d);
   var h='<div class="top"><div><h1>Звонки</h1><div class="date">У каждого урока своя перемена</div></div></div><div class="days">';
-  SH.forEach(function(n,i){h+='<button class="day'+(edit==i+1?' on':'')+'" onclick="setDay('+(i+1)+')">'+n+'</button>'});
+  SH.slice(0,lastDay()).forEach(function(n,i){h+='<button class="day'+(edit==i+1?' on':'')+'" onclick="setDay('+(i+1)+')">'+n+'</button>'});
   h+='</div><div class="panel"><div class="set"><span>Начало первого урока</span><input type="time" value="'+d.start+'" onchange="setStart(this.value)"></div></div>';
   h+='<div class="hint" style="margin:-4px 4px 12px">Уроки закончатся в '+(L.length?fmt(L[L.length-1].b):'—')+'. Время каждого урока считается само.</div>';
   L.forEach(function(l,i){
@@ -382,7 +388,7 @@ function setDay(i){edit=i;render()}
 function add(){var it=DAYS[edit].items,l=it[it.length-1]||{dur:45,brk:10};it.push({s:'',dur:l.dur,brk:l.brk});save();render()}
 function addSkip(){var it=DAYS[edit].items,l=it[it.length-1]||{dur:45,brk:10};it.push({s:'',dur:l.dur,brk:l.brk,off:true});save();toast('Добавлен пропуск: урока нет');render()}
 function del(i){DAYS[edit].items.splice(i,1);save();render()}
-function copyAll(){var s=JSON.stringify(DAYS[edit]);for(var d=1;d<=5;d++)DAYS[d]=JSON.parse(s);save();toast('Скопировано на все дни');render()}
+function copyAll(){var s=JSON.stringify(DAYS[edit]);dayNums().forEach(function(d){DAYS[d]=JSON.parse(s)});save();toast('Скопировано на все дни');render()}
 function clearDay(){DAYS[edit].items.forEach(function(x){x.s='';x.r=''});save();toast('Названия очищены');render()}
 function wm(){var h=location.hash.replace('#','');return /^w-(ring|next|prog|end|list)$/.test(h)?h.slice(2):''}
 var WMODE='';
@@ -445,17 +451,17 @@ function hueDone(){saveS();applyTheme()}
 function setCl(v){SET.theme='custom';SET.cl=v;saveS();applyTheme();render()}
 function setTh(id){SET.theme=id;saveS();applyTheme();render()}
 function mkCode(nat){
-  var o={v:1,t:(nat||SET.theme=='custom')?nid():SET.theme,w:SET.w,d:[1,2,3,4,5].map(function(i){var L=calc(DAYS[i]);if(nat)L=L.filter(function(l){return !l.off});return [L.length?fmt(L[0].a):'08:30',L.map(function(l,k){var n=L[k+1];return [DAYS[i].items[l.i-1].s,l.b-l.a,nat?(n?Math.max(0,n.a-l.b):0):l.brk,l.room]})]})};
+  var o={v:1,t:(nat||SET.theme=='custom')?nid():SET.theme,w:SET.w,d:dayNums().map(function(i){var L=calc(DAYS[i]);if(nat)L=L.filter(function(l){return !l.off});return [L.length?fmt(L[0].a):'08:30',L.map(function(l,k){var n=L[k+1];return [DAYS[i].items[l.i-1].s,l.b-l.a,nat?(n?Math.max(0,n.a-l.b):0):l.brk,l.room]})]})};
   var by=new TextEncoder().encode(JSON.stringify(o)),s='';for(var i=0;i<by.length;i++)s+=String.fromCharCode(by[i]);
   return 'CF1-'+btoa(s)}
 function parseCode(c){
   c=(c||'').replace(/\s+/g,'');if(c.indexOf('CF1-')!=0)return null;
   try{var bin=atob(c.slice(4)),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,function(ch){return ch.charCodeAt(0)})));
-  if(!o||!Array.isArray(o.d)||o.d.length!=5)return null;
+  if(!o||!Array.isArray(o.d)||(o.d.length!=5&&o.d.length!=6))return null;
   var cl=function(v,a,b,f){v=parseInt(v,10);return isNaN(v)?f:Math.min(b,Math.max(a,v))};
   var days={};o.d.forEach(function(e,i){var st=/^\d{2}:\d{2}$/.test(e[0])?e[0]:'08:30';days[i+1]={start:st,items:(e[1]||[]).slice(0,12).map(function(x){return {s:String(x[0]||'').slice(0,30),r:String(x[3]||'').slice(0,8),dur:cl(x[1],5,180,45),brk:cl(x[2],0,120,10)}})}});
   var w={};WK.forEach(function(k){w[k]=o.w&&o.w[k]?1:0});
-  return {days:days,w:w,t:T.some(function(x){return x[0]==o.t})?o.t:'sunset'}}catch(e){return null}}
+  if(!days[6])days[6]=DAYS[6];return {sat:o.d.length==6,days:days,w:w,t:T.some(function(x){return x[0]==o.t})?o.t:'sunset'}}catch(e){return null}}
 var FONTS=[['','Обычный'],['comfortaa','Круглый'],['montserrat','Строгий'],['caveat','Рукописный'],['pt-serif','Книжный'],['jetbrains-mono','Моноширинный']];
 function curFont(){try{return localStorage.getItem('cfg_font')||''}catch(e){return ''}}
 function applyFont(){var f=curFont();document.body.style.fontFamily=f?"'cf-"+f+"',sans-serif":'';var e=document.getElementById('cfcss')||document.head.appendChild(document.createElement('style'));e.id='cfcss';
@@ -489,6 +495,7 @@ function fontHtml(){var c=curFont();return '<div class="sec"><div class="lbl">Ш
 applyFont();
 function settings(){
   return '<div class="top"><div><h1>Настройки</h1><div class="date">Поделись расписанием или загрузи чужое</div></div></div>'
+  +'<div class="sec"><div class="lbl">СУББОТА</div><div class="panel"><div class="set"><span>Учусь в субботу</span><button class="tg'+(satOn()?' on':'')+'" role="switch" aria-checked="'+satOn()+'" aria-label="Суббота" onclick="togSat()"></button></div></div></div>'
   +(window.Android?notifyHtml()+newsHtml():'')+fontHtml()+devHtml()+'<div class="sec"><div class="lbl">МОЙ КОД</div><p>Отправь этот код другу. Он вставит его ниже, и у него появятся твои звонки, тема и виджеты.</p><textarea class="code" id="mine" readonly>'+mkCode()+'</textarea><div class="acts" style="margin-top:10px"><button class="btn pri" onclick="copyCode()">Скопировать код</button></div></div>'
   +'<div class="sec"><div class="lbl">ВСТАВИТЬ КОД</div><p>Вставь код друга. Твоё текущее расписание заменится, но его можно вернуть.</p><textarea class="code" id="inp" placeholder="CF1-..."></textarea><div class="acts" style="margin-top:10px"><button class="btn pri" onclick="applyCode()">Применить код</button>'+(BK?'<button class="btn" onclick="undo()">Вернуть прежнее</button>':'')+'</div></div>'}
 function copyCode(){
@@ -500,7 +507,7 @@ function copyCode(){
 function applyCode(){
   var r=parseCode(document.getElementById('inp').value);
   if(!r){toast('Код не подходит. Скопируй его целиком');return}
-  BK={d:JSON.stringify(DAYS),s:JSON.stringify(SET),b:JSON.stringify(BELLS)};DAYS=r.days;BELLS=bellsFrom(r.days);SET={theme:r.t,w:r.w,hue:SET.hue,cl:SET.cl,nhw:SET.nhw,nsch:SET.nsch};save();saveS();applyTheme();toast('Расписание загружено');render()}
+  BK={d:JSON.stringify(DAYS),s:JSON.stringify(SET),b:JSON.stringify(BELLS)};DAYS=r.days;BELLS=bellsFrom(r.days);SET={theme:r.t,w:r.w,hue:SET.hue,cl:SET.cl,nhw:SET.nhw,nsch:SET.nsch,sat:r.sat?1:SET.sat};save();saveS();applyTheme();toast('Расписание загружено');render()}
 function undo(){if(!BK)return;BELLS=JSON.parse(BK.b);DAYS=JSON.parse(BK.d);SET=JSON.parse(BK.s);BK=null;save();saveS();applyTheme();toast('Вернул прежнее');render()}
 function inSel(e){var t=e.target&&e.target.nodeType==1?e.target:(e.target&&e.target.parentNode);return !!(t&&t.closest&&t.closest('input,textarea,main.sel'))}
 document.addEventListener('contextmenu',function(e){if(!inSel(e))e.preventDefault()});
@@ -526,7 +533,7 @@ function schApply(arr){var g=schParse(arr),ch=JSON.stringify(g)!=JSON.stringify(
   if(ch){schSaveG();var ae=document.activeElement;if((cur==0||(cur==1&&!ODAY))&&!(ae&&ae.matches&&ae.matches('input,textarea')))render()}}
 function odItemsFor(date){var o=ovFor(date);if(o)return o.map(function(x){return {s:x.s||'',r:x.r||'',off:x.off?1:0}});
   var a=date.split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),w=d.getDay();
-  if(w>=1&&w<=5)return DAYS[w].items.slice(0,BELLS.p.length).map(function(x){return {s:x.s||'',r:x.r||'',off:x.off?1:0}});
+  if(w>=1&&w<=lastDay())return DAYS[w].items.slice(0,BELLS.p.length).map(function(x){return {s:x.s||'',r:x.r||'',off:x.off?1:0}});
   return []}
 function odOpen(date){date=date||nextSchoolDay();tab(1);ODAY={date:date,items:odItemsFor(date)};render()}
 function odDate(v){if(!v)return;ODAY.date=v;ODAY.items=odItemsFor(v);ODCONF=false;render()}
@@ -596,10 +603,10 @@ function hwApi(path,opt,tried){opt=opt||{};var tok=hwTok();HWC.token=tok;var h={
       if(hwTok()===tok)return r;
       return hwApi(path,opt,1)})})}
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function nextSchoolDay(){var d=new Date();do{d.setDate(d.getDate()+1)}while(d.getDay()==0||d.getDay()==6);return ymd(d)}
+function nextSchoolDay(){var d=new Date();do{d.setDate(d.getDate()+1)}while(d.getDay()==0||d.getDay()>lastDay());return ymd(d)}
 function dlabel(s){var t=new Date(),y=ymd(t);t.setDate(t.getDate()+1);if(s==y)return 'СЕГОДНЯ';if(s==ymd(t))return 'ЗАВТРА';var a=s.split('-'),d=new Date(+a[0],+a[1]-1,+a[2]);return (DN[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()]).toUpperCase()}
 function ago(ts){if(!ts)return '';var m=Math.round((Date.now()-ts)/60000);if(m<1)return 'только что';if(m<60)return m+' мин назад';var h=Math.round(m/60);if(h<24)return h+' ч назад';var d=new Date(ts);return d.getDate()+' '+MON[d.getMonth()]}
-function hwSubjects(){var o={};for(var d=1;d<=5;d++)if(DAYS[d])DAYS[d].items.forEach(function(x){var n=(x.s||'').trim();if(n)o[n]=1});return Object.keys(o)}
+function hwSubjects(){var o={};for(var d=1;d<=lastDay();d++)if(DAYS[d])DAYS[d].items.forEach(function(x){var n=(x.s||'').trim();if(n)o[n]=1});return Object.keys(o)}
 function hwParse(arr){var a=[];arr.forEach(function(it){if(it.pull_request)return;try{var x=JSON.parse(it.body||'');if(x&&x.t&&x.d)a.push({id:it.number,s:x.s||'',t:String(x.t),d:x.d,a:x.a||'',u:x.u||'',p:(Array.isArray(x.p)?x.p.filter(hwImgOk).slice(0,4):[]),v:Math.max(0,(it.comments||0)-(+x.q||0)-(+x.l||0)),q:+x.q||0,l:+x.l||0,raw:it.body||'',ts:x.ts||Date.parse(it.created_at)||0})}catch(e){}});return a}
 function hwFetch(force,quiet){if(!hwOk())return;if(!quiet){HWST='load';hwPaintSt()}
   hwApi('/issues?state=open&per_page=100&sort=created&direction=desc',{nc:1,etag:force?'':HWETAG}).then(function(r){
@@ -660,7 +667,7 @@ function hwWeekBody(){
   var h='';
   for(var i=0;i<7;i++){
     var d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),k=ymd(d),past=k<t0,L=past?[]:(by[k]||[]).slice().sort(function(a,b){return ((+hwIsDone(a.id))-(+hwIsDone(b.id)))||(a.ts-b.ts)});
-    if(i>=5&&!L.length)continue;
+    if(i>=lastDay()&&!L.length)continue;
     h+='<div class="wkd'+(k==t0?' now':'')+(past?' past':'')+'"><div class="wkh"><b>'+DN[d.getDay()]+'</b><small>'+d.getDate()+' '+MON[d.getMonth()]+(k==t0?' · сегодня':'')+'</small></div>';
     if(!L.length)h+='<div class="wke">'+(past?'—':'Ничего не задано')+'</div>';
     L.forEach(function(x){h+='<div class="wkt'+(hwIsDone(x.id)?' dn':'')+'" onclick="hwTask('+x.id+')">'+hwCk(x.id)+'<div class="wkx"><b>'+esc(x.s||'Без предмета')+'</b><span>'+esc(x.t)+'</span></div></div>'});
@@ -893,6 +900,39 @@ if(GR.max!=5){try{localStorage.setItem('cfmarks_old',JSON.stringify(GR))}catch(e
   GR.list.forEach(function(s){s.m=s.m.filter(function(a){return a.v<=5});if(s.t>5)delete s.t});GR.max=5;grSave()}
 function grSave(){try{localStorage.setItem('cfmarks',JSON.stringify(GR))}catch(e){toast('Не удалось сохранить')}}
 function grItem(){return GR.list.filter(function(x){return x.id==GRID})[0]}
+var GRIMP=false,GRINP='',GRBK=null;
+function grMoveHtml(){
+  var b=function(t,f){return '<button class="btn" style="width:100%;margin-top:10px" onclick="'+f+'">'+t+'</button>'};
+  var h='<div class="lbl" style="margin-top:22px">ПЕРЕНОС</div>'+b('Перенести предметы','grExport(0)')+b('Перенести предметы с оценками','grExport(1)')+b('Вставить код','grImpToggle()');
+  if(GRIMP)h+='<div class="card" style="margin-top:10px"><textarea class="code" id="grin" placeholder="CFG1-..." oninput="GRINP=this.value">'+esc(GRINP)+'</textarea><div class="acts" style="margin-top:10px"><button class="btn pri" onclick="grImport()">Применить</button></div></div>';
+  if(GRBK)h+=b('Вернуть как было','grUndo()');
+  return h}
+function grImpToggle(){GRIMP=!GRIMP;render()}
+function grCode(marks){
+  var o={l:GR.list.map(function(s){var x={n:s.n};if(marks){x.m=s.m.map(function(a){return [a.v,a.w]});if(s.t)x.t=s.t;if(s.q)x.q=s.q}return x})};
+  var by=new TextEncoder().encode(JSON.stringify(o)),r='';for(var i=0;i<by.length;i++)r+=String.fromCharCode(by[i]);
+  return 'CFG1-'+btoa(r)}
+function grExport(marks){
+  if(!GR.list.length){toast('Сначала добавь предмет');return}
+  var c=grCode(marks),ok=function(){toast('Код скопирован')},man=function(){GRIMP=true;GRINP=c;render();toast('Зажми код и скопируй вручную')};
+  if(window.Android){Android.copy(c);ok()}else if(navigator.clipboard)navigator.clipboard.writeText(c).then(ok,man);else man()}
+function grImport(){
+  var c=GRINP.replace(/\s+/g,''),o=null;
+  try{if(c.indexOf('CFG1-')==0){var bin=atob(c.slice(5));o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,function(h){return h.charCodeAt(0)})))}}catch(e){}
+  if(!o||!Array.isArray(o.l)){toast('Код не подходит. Скопируй его целиком');return}
+  GRBK=JSON.stringify(GR);
+  var id=GR.list.reduce(function(m,s){return Math.max(m,+s.id||0)},Date.now());
+  o.l.forEach(function(x){
+    var n=String((x&&x.n)||'').trim().slice(0,40);if(!n||bad(n))return;
+    var s=GR.list.filter(function(y){return y.n.trim().toLowerCase()==n.toLowerCase()})[0];
+    if(!s){s={id:++id,n:n,m:[]};GR.list.push(s)}
+    if(Array.isArray(x.m)){
+      s.m=x.m.map(function(a){return {v:parseInt(a[0],10),w:parseInt(a[1],10)||1}}).filter(function(a){return a.v>=1&&a.v<=5&&a.w>=1&&a.w<=10});
+      if(x.t>=1&&x.t<=5)s.t=+x.t;
+      if(x.q&&typeof x.q=='object'){s.q={};Object.keys(x.q).forEach(function(k){var v=+x.q[k];if(v>=1&&v<=5)s.q[k]=v})}}
+  });
+  grSave();GRIMP=false;GRINP='';toast('Перенесено');render()}
+function grUndo(){if(!GRBK)return;GR=JSON.parse(GRBK);GRBK=null;grSave();toast('Вернул как было');render()}
 function grSum(x){var s=0,w=0;x.m.forEach(function(a){s+=a.v*a.w;w+=a.w});return {s:s,w:w,avg:w?s/w:null}}
 function grF(n){return n==null?'—':(Math.round(n*100+1e-7)/100).toFixed(2).replace('.',',')}
 function grMark(avg){return Math.max(1,Math.min(GR.max,Math.floor(avg+1-GR.thr+1e-9)))}
@@ -982,7 +1022,7 @@ function grades(){
   if(!GR.list.length)h+='<div class="empty">Добавь предмет и ставь в него оценки</div>';
   if(GRADD)h+='<div class="card"><div class="lbl">НОВЫЙ ПРЕДМЕТ</div><input class="tin" id="grn" maxlength="40" placeholder="Название предмета" value="'+esc(GRNAME)+'" oninput="GRNAME=this.value" onkeydown="if(event.key==\'Enter\')grAdd()"><div class="acts"><button class="btn pri" onclick="grAdd()">Готово</button><button class="btn" onclick="grAddClose()">Отмена</button></div></div>';
   else h+='<button class="btn pri" style="width:100%" onclick="grAddOpen()">Добавить предмет</button>';
-  return h+holBtn()}
+  return h+holBtn()+grMoveHtml()}
 function grPage(x){
   var r=grSum(x),sel=GRSEL!=null?x.m[GRSEL]:null,w=sel?sel.w:GRW,i,k='';
   var h='<div class="top"><div style="min-width:0"><h1 style="overflow-wrap:anywhere">'+esc(x.n)+'</h1><div class="date">'+grNum(x.m.length,'оценка','оценки','оценок')+'</div></div><button class="badge" style="border:0;cursor:pointer" onclick="grBack()">← Назад</button></div>';
