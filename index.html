@@ -1307,7 +1307,9 @@ function xid(d){return d.m||d.x}
 function mark(d){return xid(d)==HWC.uid?'×':'○'}
 function wl(b){var L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];for(var i=0;i<8;i++){var l=L[i];if(b[l[0]]&&b[l[0]]==b[l[1]]&&b[l[0]]==b[l[2]])return l}return[]}
 function xgrid(b,f){var l=wl(b);return grid(3,b.map(function(v,i){return cell(v,f+'('+i+')',v=='×','font-size:44px'+(v=='○'?';background:#2f7df6;color:#fff;border-color:#2f7df6':'')+(l.indexOf(i)>=0?';box-shadow:0 0 0 3px var(--ye)':''))}).join(''))}
-function upd(s,it){var d=parse(it);if(d.k!='cfx'&&d.k!='cfl'&&d.k!='cfm')return;var j=JSON.stringify(d);if(j==s.j)return;if(s.d&&(d.q||0)<(s.d.q||0)&&Date.now()-s.wt<3000){s.et='';return}s.j=j;netWin(d);s.last=Date.now();s.d=d;s.num=it.number;s.hs=-1;s.hp=[];s.es=-1;
+function upd(s,it){var d=parse(it);if(d.k!='cfx'&&d.k!='cfl'&&d.k!='cfm')return;var j=JSON.stringify(d);if(j==s.j)return;if(s.d&&(d.q||0)<(s.d.q||0)&&Date.now()-s.wt<3000){s.et='';return}
+  if(d.g=='wl'&&!wValidWl(s,d)){s.et='';if(!s.wlWarned){s.wlWarned=1;toast('Ход соперника не прошёл проверку, его отклонили')}return}
+  s.wlWarned=0;s.j=j;netWin(d);s.last=Date.now();s.d=d;s.num=it.number;s.hs=-1;s.hp=[];s.es=-1;
   var w=winner(d.b);if(w&&!s.done){s.done=1;if(seat(d)>=0&&w==mark(d))put('xo',(get('xo')||0)+1)}
   if(!w)s.done=0;
     reqCard(it.number,d);
@@ -2555,6 +2557,24 @@ function wView(d){var g=d.wl,loc=d.loc,seatMe=loc?g.w:seat(d),i=g.w,
   if(!loc){if(g.end)h+='<button class="btn m pri" onclick="gAgain()">Сыграть ещё раз</button>';h+='<button class="btn m" onclick="gNMenu()">'+(SURE?'Точно выйти из игры?':'Выбрать другую игру')+'</button>'}
   return h}
 
+/* защита от подделки хода: каждый получатель сам проверяет, что новое состояние
+   получилось из старого одним настоящим ходом по правилам, а не было подставлено вручную */
+function wKnown(s){return s.wlChk||(s.wlChk={})}
+function wSameWl(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function wValidWl(s,d){
+  var k=wKnown(s);
+  if(k.num!==s.num){k.num=s.num;k.wl=null}
+  var nw=d.wl;if(!nw||!Array.isArray(nw.p)||!Array.isArray(nw.walls))return false;
+  var fresh=wNew(nw.n),a=JSON.parse(JSON.stringify(nw));a.id=0;fresh.id=0;
+  var isFresh=nw.n===players(d).length&&wSameWl(a,fresh);
+  if(isFresh||!k.wl){if(!isFresh)return false;k.wl=JSON.parse(JSON.stringify(nw));return true}
+  if(wSameWl(k.wl,nw))return true;
+  var old=k.wl;if(old.end)return false;
+  var mover=old.w,ok=false;
+  wMoves(old,mover).forEach(function(m){if(ok)return;var g2=JSON.parse(JSON.stringify(old));if(wMove(g2,mover,m[0],m[1])&&wSameWl(g2,nw))ok=true});
+  for(var x=0;x<old.z-1&&!ok;x++)for(var y=0;y<old.z-1&&!ok;y++)['h','v'].forEach(function(o){if(ok)return;var g2=JSON.parse(JSON.stringify(old)),w={x:x,y:y,o:o};if(wWall(g2,mover,w)&&wSameWl(g2,nw))ok=true});
+  if(ok)k.wl=JSON.parse(JSON.stringify(nw));
+  return ok}
 function wCur(){return G=='wl'?S.d:S&&S.d}
 function wAct(fn){var d=wCur();if(!d||!d.wl)return;
   if(d.loc){if(fn(d.wl,d.wl.w)!==false){wBots(S)}draw();return}
