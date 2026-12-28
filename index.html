@@ -2532,7 +2532,7 @@ function wView(d){var g=d.wl,loc=d.loc,seatMe=loc?g.w:seat(d),i=g.w,
   if(WLUI.key!=key)WLUI={key:key,m:'m',pre:null};
   var U=WLUI,h='<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">'+g.p.map(function(p,k){
     return '<div style="padding:8px;border-radius:14px;background:var(--s1);border:2px solid '+(!g.end&&k==i?p.c:'var(--ln)')+';text-align:left;font-size:13px;opacity:'+(p.out?.4:1)+'"><b style="color:'+p.c+'">●</b> <b>'+wName(d,k)+'</b><br><small style="color:var(--mut)">'+(p.out?'сдался':'стенок: '+p.w+(g.n>2?' · в центр':' · к '+(k?'красной':'синей')+' стороне'))+'</small></div>'}).join('')+'</div>';
-  var status=g.end?'<span style="font-size:22px;color:'+g.p[g.end-1].c+'">Аноним '+WLNAME[g.p[g.end-1].c]+' выиграл!</span>':my?(loc&&d.people>1?'Ходит '+wName(d,i):'Твой ход'):'Ходит '+wName(d,i)+'…';
+  var status=g.end?'<span style="font-size:22px;color:'+g.p[g.end-1].c+'">'+(loc&&g.end==1&&HWC.name?esc(HWC.name):wName(d,g.end-1))+' ('+WLNAME[g.p[g.end-1].c].toLowerCase()+') выиграл!</span>':my?(loc&&d.people>1?'Ходит '+wName(d,i):'Твой ход'):'Ходит '+wName(d,i)+'…';
   h+='<p><b>'+status+'</b></p>';
   var z=g.z,L=z*100,s='<svg viewBox="-14 -14 '+(L+28)+' '+(L+28)+'" style="width:100%;display:block;margin-bottom:12px;touch-action:manipulation"><rect x="-14" y="-14" width="'+(L+28)+'" height="'+(L+28)+'" rx="34" style="fill:var(--s1)"/>';
   for(var j=0;j<=z;j++)s+='<path d="M'+(j*100)+' 0V'+L+'M0 '+(j*100)+'H'+L+'" style="stroke:var(--ln);stroke-width:3;fill:none"/>';
