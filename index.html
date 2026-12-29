@@ -182,7 +182,7 @@ textarea.tin{min-height:90px;resize:vertical}
 .les.off .dot{background:transparent;border:1px dashed var(--mut);color:var(--mut)}
 .rd{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#ff3b30;margin-left:7px}
 #t6{position:relative}#t6.nd::after{content:'';position:absolute;top:4px;left:calc(50% + 7px);width:10px;height:10px;border-radius:50%;background:#ff3b30}
-#cfreq,#cfinv{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:70;max-width:420px;margin:0 auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#cfreq,#cfinv,#cffrinv{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:70;max-width:420px;margin:0 auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .hwft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
 .hwv{display:inline-flex;align-items:center;gap:5px;color:var(--mut);font-size:12px;font-weight:700}
 .hwv svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1240,7 +1240,7 @@ function grid(n,h){return '<div class="g" style="grid-template-columns:repeat('+
 function draw(){if(cur==7)render()}
 function page(){
   var h='<div id="gm"'+((G=='q'&&S&&S.d)||(G=='l'&&S&&S.d&&S.d.g=='uno'&&S.d.uno&&seat(S.d)>=0)||(G=='u'&&S&&S.u&&!S.pick)||(G=='l'&&S&&S.d&&S.d.g=='u'&&S.d.o)?' class="du"':'')+'><div class="w">';
-  if(!G){h+='<h2>Игры на перемену</h2><p>Онлайн с другом</p><button class="btn m pri" onclick="gLobby(\'join\')">Присоединиться к лобби</button><button class="btn m pri" onclick="gLobby(\'new\')">Создать лобби</button><p style="margin-top:6px">Без интернета</p>';for(var k in N)if(k!='o'&&k!='l'&&k!='t')h+='<button class="btn m" onclick="gStart(\''+k+'\')">'+N[k]+'</button>';h+='<button class="btn m" onclick="gStart(\'t\')">'+N.t+'</button>'}
+  if(!G){h+='<h2>Игры на перемену</h2><p>Онлайн с другом</p><button class="btn m pri" onclick="gLobby(\'join\')">Присоединиться к лобби</button><button class="btn m pri" onclick="gLobby(\'new\')">Создать лобби</button><button class="btn m pri" onclick="gStart(\'f\')">Друзья</button><p style="margin-top:6px">Без интернета</p>';for(var k in N)if(k!='o'&&k!='l'&&k!='t'&&k!='f')h+='<button class="btn m" onclick="gStart(\''+k+'\')">'+N[k]+'</button>';h+='<button class="btn m" onclick="gStart(\'t\')">'+N.t+'</button>'}
   else h+='<h2>'+N[G]+'</h2>'+V[G]()+'<div class="r"><button class="btn" onclick="gBack()">← Игры</button>'+(G=='l'?'':'<button class="btn pri" onclick="gStart(\''+G+'\')">Заново</button>')+'</div>';
   return h+'</div></div>';
 }
@@ -2284,15 +2284,15 @@ V.b=function(){var s=S,snd='<button class="btn m" onclick="gSbSnd()">Звук: '
 var ONL=[],PB=0,PBUSY=false,PET='',PURL='',INV=null,INVNO=get('invno')||{};
 function recent(){var t=new Date(Math.floor((Date.now()-600000)/300000)*300000).toISOString();return '/issues?state=closed&sort=updated&per_page=100&since='+t}
 function beat(){if(!hwOk()||document.hidden||PBUSY||Date.now()-PB<150000)return;PBUSY=true;
-  var d={k:'on',uid:HWC.uid,n:who(),ts:Date.now()},t='CF онлайн '+d.n,num=get('online');
+  var d={k:'on',uid:HWC.uid,n:who(),ts:Date.now(),l:window.cfMyLobby?cfMyLobby():0},t='CF онлайн '+d.n,num=get('online');
   (num?Promise.resolve(num):all().then(function(l){var m=l.filter(function(it){var x=parse(it);return x.k=='on'&&x.uid==HWC.uid})[0];return m?m.number:0}))
   .then(function(n){return write(n,t,d)}).then(function(it){put('online',it.number);PB=Date.now()}).catch(function(){PB=Date.now()-90000}).then(function(){PBUSY=false})}
 function scan(){if(!hwOk()||document.hidden)return;var u=recent();
   hwApi(u,{nc:1,etag:u==PURL?PET:''}).then(function(r){if(r.status==304)return;if(!r.ok)throw r.status;PURL=u;PET=r.headers.get('ETag')||'';
     return r.json().then(function(l){var seen={},on=[],inv=null;l.forEach(function(it){var d=parse(it);
-      if(d.k=='on'&&d.uid!=HWC.uid&&!seen[d.uid]){seen[d.uid]=1;on.push({uid:d.uid,n:d.n,at:Date.parse(it.updated_at)})}
+      if(d.k=='on'&&d.uid!=HWC.uid&&!seen[d.uid]){seen[d.uid]=1;on.push({uid:d.uid,n:d.n,l:d.l,at:Date.parse(it.updated_at)})}
       if((d.k=='cfl'&&!d.o||d.k=='cfm'&&!d.g&&d.p.length<d.max)&&d.inv&&d.inv[HWC.uid]&&Date.now()-d.inv[HWC.uid]<300000){var key=it.number+':'+d.inv[HWC.uid];if(!INVNO[key])inv={num:it.number,from:d.xn,key:key,ts:d.inv[HWC.uid]}}});
-      l.forEach(function(it){var d=parse(it);if((d.k=='cfl'||d.k=='cfm')&&d.x==HWC.uid&&d.req)reqCard(it.number,d)});ONL=on;INV=inv;showInv();paintOnline()})}).catch(function(){})}
+      l.forEach(function(it){var d=parse(it);if((d.k=='cfl'||d.k=='cfm')&&d.x==HWC.uid&&d.req)reqCard(it.number,d)});ONL=on;INV=inv;showInv();paintOnline();if(window.cfFr)cfFr(l);if(cur==7&&G=='f')draw()})}).catch(function(){})}
 function onlineNow(){return ONL.filter(function(p){return Date.now()-p.at<300000})}
 function onlineHtml(){var L=onlineNow(),inv=(S.d&&S.d.inv)||{};
   return '<div class="card" style="text-align:left"><b>Сейчас онлайн</b>'+(L.length?L.map(function(p){var sent=Date.now()-(inv[p.uid]||0)<60000;
@@ -2678,6 +2678,188 @@ N.wl='Стенки';I.wl=function(){S={h:1,b:1,race:+lsg('cfg_wlrace')||0}};
 window.gWlRace=function(r){S.race=r;lss('cfg_wlrace',r);draw()};
 V.wl=function(){if(S.d)return wView(S.d);
   return '<p>Выбери режим</p>'+grid(2,['Обычный','🏁 Гонка'].map(function(t,r){return '<button class="btn'+(r==S.race?' pri':'')+'" onclick="gWlRace('+r+')">'+t+'</button>'}).join(''))+'<p>'+(S.race?'Все стартуют снизу. Кто первым дойдёт до финиша наверху, тот победил.':'Вдвоём: дойди первым до стороны соперника. Втроём и вчетвером: первым займи клетку в центре.')+' За ход: шаг или стенка.</p><p>Сколько ботов будет играть против тебя?</p>'+grid(3,[1,2,3].map(function(n){return '<button class="btn'+(n==S.b?' pri':'')+'" onclick="gWlSet(1,'+n+')">'+n+'</button>'}).join(''))+'<button class="btn m pri" onclick="gWlStart()">Начать · игроков: '+(1+S.b)+'</button><p style="font-size:13px">С настоящими людьми играй через лобби.</p>'};
+/* ===== баны в играх ===== */
+(function(){
+var TITLE='CF баны',scanned=false,busy=false;
+var UI={open:false,list:null,sel:{},mode:'',days:'3',busy:false,err:''};
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+var BANS=load('cfban',{}),NUM=+lsg('cfban_n')||0;
+function active(b){return !!b&&(b.until===0||b.until>Date.now())}
+function mine(){return active(BANS[HWC.uid])?BANS[HWC.uid]:null}
+function mine_(ids){return ids.every(function(u){return active(BANS[u])})}
+function wipeScores(){KEYS.forEach(function(k){try{localStorage.removeItem('cfg_'+k[0])}catch(e){}})}
+function enforce(){if(!mine())return;wipeScores();if(G){stop();G=null}}
+function setBans(b){var j=JSON.stringify(BANS),was=!!mine();BANS=b||{};lss('cfban',JSON.stringify(BANS));enforce();if(j!=JSON.stringify(BANS)||was!=!!mine())draw()}
+function raw(it){try{return JSON.parse(it.body)||{}}catch(e){return {}}}
+function isBanIssue(it){return it.title==TITLE&&raw(it).k=='ban'}
+function remember(n){NUM=n;lss('cfban_n',String(n))}
+/* все закрытые записи, не только первые 100 */
+function pages(stopAtBan){var out=[];function go(p){return api('/issues?state=closed&sort=updated&per_page=100&page='+p).then(function(l){out=out.concat(l);if(l.length<100||p>=20||(stopAtBan&&l.some(isBanIssue)))return out;return go(p+1)})}return go(1)}
+function findBan(){
+  if(NUM)return api('/issues/'+NUM).then(function(it){if(isBanIssue(it))return it;remember(0);return findBan()});
+  var full=!scanned;
+  return (full?pages(true):all()).then(function(l){scanned=true;var it=l.filter(isBanIssue)[0];if(it)remember(it.number);return it||null})}
+function refresh(){if(busy||!hwOk())return Promise.resolve();busy=true;
+  return findBan().then(function(it){if(it)setBans(raw(it).b);else enforce()}).catch(function(){}).then(function(){busy=false})}
+
+var page0=page;
+page=function(){var b=mine();if(!b)return page0();
+  return '<div id="gm"><div class="w"><h2>Доступ к играм закрыт</h2><p>Тебя забанил разработчик '+(b.until===0?'навсегда':'до '+new Date(b.until).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))+'</p></div></div>'};
+var start0=window.gStart;
+window.gStart=function(k){if(mine()){stop();G=null;draw();return}start0(k)};
+var lobby0=window.gLobby;
+window.gLobby=function(m){if(mine()){draw();return}lobby0(m)};
+var sync0=sync;
+sync=function(l){return mine()?Promise.resolve(l):sync0(l)};
+var win0=addWin;
+addWin=function(k){if(!mine())win0(k)};
+var top0=V.t;
+V.t=function(){if(S.rows)S.rows=S.rows.filter(function(x){return !active(BANS[x.uid])});return top0()};
+var tab0=window.tab;
+window.tab=function(i){tab0(i);if(i==7)refresh()};
+
+function players(){return Promise.all([pages(false)]).then(function(r){var m={};
+  r[0].forEach(function(it){var x=raw(it);if(x.k=='cfg'&&x.uid)m[x.uid]=String(x.n||'Игрок')});
+  HWL.forEach(function(x){if(x.u&&!m[x.u])m[x.u]=x.a||'Аноним'});
+  var it=r[0].filter(isBanIssue)[0];if(it){remember(it.number);setBans(raw(it).b)}
+  delete m[HWC.uid];
+  return Object.keys(m).map(function(u){return {u:u,n:cleanN(m[u])||'Игрок '+u.slice(1,5)}}).sort(function(a,b){return a.n.localeCompare(b.n,'ru')})})}
+function save(change){
+  scanned=false;
+  return findBan().then(function(it){var b=it?raw(it).b||{}:{};Object.keys(b).forEach(function(u){if(!active(b[u]))delete b[u]});change(b);
+    return write(it&&it.number,TITLE,{k:'ban',b:b}).then(function(j){remember(j.number);setBans(b)})})}
+/* удаляем записи забаненных из таблицы рекордов */
+function purge(ids){return pages(false).then(function(l){return l.filter(function(it){var x=raw(it);return x.k=='cfg'&&ids.indexOf(x.uid)>=0})
+  .reduce(function(p,it){return p.then(function(){return hwWipe(it.number).then(function(r){if(!r.ok)throw r.status})})},Promise.resolve())})}
+
+/* отдельное окно поверх приложения */
+function paint(){var w=document.getElementById('banwin');
+  if(!UI.open){if(w)w.remove();return}
+  if(!w){w=document.createElement('div');w.id='banwin';w.setAttribute('role','dialog');w.style.cssText='position:fixed;inset:0;z-index:75;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px';
+    w.onclick=function(e){if(e.target===w)banClose()};w.innerHTML='<div style="width:100%;max-width:420px;max-height:84vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--ln);border-radius:22px;padding:18px"></div>';document.body.appendChild(w)}
+  var box=w.firstChild,y=box.scrollTop;box.innerHTML=content();[].forEach.call(box.children,function(c){c.style.flex='none';if(c.tagName=='BUTTON'){c.style.width='100%';c.style.margin='0'}});box.scrollTop=y}
+function content(){
+  var h='<div class="lbl">БАН В ИГРАХ</div>';
+  if(!UI.list)h+='<p>'+(UI.err||'Загружаю игроков…')+'</p>';
+  else{
+    var free=UI.list.filter(function(p){return !active(BANS[p.u])}),n=free.filter(function(p){return UI.sel[p.u]}).length;
+    h+=free.length?'<p>'+(UI.one?'Кого баним:':'Выбери игроков:')+'</p>'+free.map(function(p){return '<button class="btn m'+(UI.sel[p.u]?' pri':'')+'" onclick="banPick(\''+esc(p.u)+'\')">'+(UI.sel[p.u]?'✓ ':'')+esc(p.n)+' <small>#'+esc(p.u.slice(1,5))+'</small></button>'}).join(''):'<p>Некого банить</p>';
+    if(n){h+='<p>На сколько?</p><button class="btn m'+(UI.mode=='f'?' pri':'')+'" onclick="banMode(\'f\')">Навсегда</button><button class="btn m'+(UI.mode=='t'?' pri':'')+'" onclick="banMode(\'t\')">Временно</button>';
+      if(UI.mode=='t')h+='<p>Срок, дней:</p><input class="tin" id="bandays" type="number" inputmode="numeric" min="1" max="3650" value="'+esc(UI.days)+'" oninput="banDays(this.value)">';
+      if(UI.mode)h+='<button class="btn m pri" onclick="banDo()">'+(UI.busy?'Подожди…':'Забанить ('+n+')')+'</button>'}
+    var ids=UI.one?[]:Object.keys(BANS).filter(function(u){return active(BANS[u])});
+    if(ids.length)h+='<p>Забаненные:</p>'+ids.map(function(u){var b=BANS[u];return '<button class="btn m" onclick="banUndo(\''+esc(u)+'\')">Разбанить: '+esc(cleanN(b.n)||'Игрок')+' <small>'+(b.until===0?'навсегда':'до '+new Date(b.until).toLocaleDateString('ru-RU'))+'</small></button>'}).join('');
+  }
+  return h+'<button class="btn m" onclick="banClose()">Закрыть</button></div>'}
+var dev0=devHtml;
+devHtml=function(){var h=dev0();return isDev()&&lsg('cfg_devshow')=='1'?h+'<div class="sec"><button class="btn pri" onclick="banOpen()">Бан</button></div>':h};
+window.banOpen=function(){if(!isDev())return;if(!hwOk()){toast('Сначала подключи Д/З');return}UI.open=true;UI.one=false;UI.list=null;UI.sel={};UI.mode='';UI.err='';paint();
+  players().then(function(l){UI.list=l;paint()}).catch(function(){UI.err='Нет связи или доступа';paint()})};
+/* то же окно из таблицы лидеров, сразу с выбранным игроком */
+window.banRow=function(i){var x=S&&S.rows&&S.rows[i];if(!isDev()||!x||x.uid==HWC.uid)return;
+  UI.open=true;UI.one=true;UI.list=[{u:x.uid,n:String(x.n)}];UI.sel={};UI.sel[x.uid]=true;UI.mode='';UI.err='';paint()};
+window.banClose=function(){UI.open=false;paint()};
+var back0=window.onBack;window.onBack=function(){if(UI.open){banClose();return true}return back0?back0():false};
+window.banPick=function(u){UI.sel[u]=!UI.sel[u];paint()};
+window.banMode=function(m){UI.mode=m;paint()};
+window.banDays=function(v){UI.days=v};
+window.banDo=function(){if(UI.busy||!isDev())return;
+  var who_=UI.list.filter(function(p){return UI.sel[p.u]&&!active(BANS[p.u])}),d=Number(UI.days);
+  if(!who_.length||!UI.mode)return;
+  if(UI.mode=='t'&&!(d>=1&&d<=3650&&d==Math.floor(d))){toast('Укажи число дней от 1 до 3650');return}
+  var until=UI.mode=='f'?0:Date.now()+d*86400000,ids=who_.map(function(p){return p.u});UI.busy=true;paint();
+  save(function(b){who_.forEach(function(p){b[p.u]={n:p.n,until:until}})}).then(function(){UI.sel={};UI.mode='';
+    return purge(ids).then(function(){toast('Забанено: '+ids.length)},function(){toast('Бан выдан, но рекорды стереть не вышло. В таблице они скрыты')})},function(){toast('Не вышло забанить')}).then(function(){UI.busy=false;if(UI.one&&mine_(ids))UI.open=false;paint();if(S&&S.prof&&ids.indexOf(S.prof)>=0)S.prof='';draw()})};
+window.banUndo=function(u){if(UI.busy||!isDev())return;UI.busy=true;
+  save(function(b){delete b[u]}).then(function(){toast('Разбанен')},function(){toast('Не вышло разбанить')}).then(function(){UI.busy=false;paint()})};
+
+enforce();refresh();
+setInterval(function(){if(cur==7&&!document.hidden)refresh()},60000);
+})();
+/* ===== профиль игрока из таблицы лидеров ===== */
+(function(){
+var table0=V.t;
+function place(k,x){var v=x.s[k[0]];return 1+S.rows.filter(function(y){var w=y.s[k[0]];return typeof w=='number'&&(k[2]?w<v:w>v)}).length}
+V.t=function(){
+  var head=table0();if(!hwOk()||!S.rows)return head;
+  var p=S.prof&&S.rows.filter(function(x){return x.uid===S.prof})[0];
+  if(p){
+    var have=KEYS.filter(function(k){return typeof p.s[k[0]]=='number'}),first=have.filter(function(k){return place(k,p)==1}).length;
+    return '<div class="card"><div style="font-size:24px;font-weight:800">'+esc(String(p.n))+(p.uid==HWC.uid?' (ты)':'')+'</div><div style="color:var(--mut)">Игр с результатом: '+have.length+' · Первых мест: '+first+'</div></div>'
+      +have.map(function(k){return '<div class="card" style="text-align:left;display:flex;justify-content:space-between;gap:10px"><span><b>'+k[1]+'</b><br><small style="color:var(--mut)">'+place(k,p)+' место</small></span><b style="font-size:22px">'+p.s[k[0]]+'</b></div>'}).join('')
+      +(isDev()&&p.uid!=HWC.uid?'<button class="btn m pri" onclick="banRow('+S.rows.indexOf(p)+')">Забанить</button>':'')
+      +'<button class="btn m" onclick="gProf(-1)">К таблице</button>'}
+  var cut=head.indexOf('<div class="card"'),h=cut<0?head:head.slice(0,cut);
+  KEYS.forEach(function(k){var r=S.rows.filter(function(x){return typeof x.s[k[0]]=='number'}).sort(function(a,b){return (a.s[k[0]]-b.s[k[0]])*(k[2]?1:-1)}).slice(0,5);
+    h+='<div class="card" style="text-align:left"><b>'+k[1]+'</b>'+(r.length?r.map(function(x,i){return '<div role="button" tabindex="0" onclick="gProf('+S.rows.indexOf(x)+')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;cursor:pointer"><span>'+(i+1)+'. '+esc(String(x.n))+(x.uid==HWC.uid?' (ты)':'')+' — '+x.s[k[0]]+'</span><span style="display:inline-flex;align-items:center;gap:10px">'+(isDev()&&x.uid!=HWC.uid?'<button class="btn" style="flex:none;width:auto;padding:4px 10px;font-size:12px" onclick="event.stopPropagation();banRow('+S.rows.indexOf(x)+')">Бан</button>':'')+'<span style="color:var(--mut)">›</span></span></div>'}).join(''):'<div style="color:var(--mut)">пока пусто</div>')+'</div>'});
+  return h};
+window.gProf=function(i){if(!S||!S.rows)return;S.prof=i<0?'':(S.rows[i]||{}).uid;document.getElementById('main').scrollTop=0;draw()};
+})();
+/* ===== друзья: на каждую пару одна закрытая запись {k:'fr'} ===== */
+(function(){
+var FR=get('friends')||{},NOTE={},busy=false,sure='',lastLobby=0,loaded=false;
+function other(r){return r.a==HWC.uid?{u:r.b,n:r.bn}:{u:r.a,n:r.an}}
+function my(r){return r&&r.k=='fr'&&(r.a==HWC.uid||r.b==HWC.uid)}
+function nums(){return Object.keys(FR)}
+function find(u){return nums().filter(function(n){return other(FR[n]).u==u})[0]}
+function list(st){var seen={};return nums().map(function(n){var r=FR[n];return {num:n,r:r,p:other(r)}}).filter(function(x){if(x.r.st!=st||seen[x.p.u])return false;seen[x.p.u]=1;return true})}
+function isFriend(u){var n=find(u);return !!n&&FR[n].st=='ok'}
+function name(n){return esc(cleanN(String(n||''))||'Игрок')}
+function keep(num,r){var o=FR[num];if(o&&o.ts>r.ts)return false;if(o&&JSON.stringify(o)==JSON.stringify(r))return false;FR[num]=r;return true}
+function changed(){put('friends',FR);popup();if(cur==7&&G=='f')draw();else paint()}
+window.cfFr=function(l){var c=false;l.forEach(function(it){var r=parse(it);if(my(r)&&keep(it.number,r))c=true});if(c)changed();else popup()};
+function loadAll(){if(!hwOk()||busy)return;busy=true;
+  function go(p){return api('/issues?state=closed&sort=updated&per_page=100&page='+p).then(function(l){cfFr(l);if(l.length==100&&p<20)return go(p+1)})}
+  go(1).then(function(){loaded=true}).catch(function(){}).then(function(){busy=false;if(cur==7&&G=='f')draw()})}
+
+/* окошко с приглашением в друзья */
+function popup(){var e=document.getElementById('cffrinv'),banned=(function(){var b=(get_ban()||{})[HWC.uid];return !!b&&(b.until===0||b.until>Date.now())})();
+  var x=banned?null:list('req').filter(function(x){return x.r.b==HWC.uid&&!NOTE[x.num+':'+x.r.ts]})[0];
+  if(!x){if(e)e.remove();return}
+  if(!e){e=document.createElement('div');e.id='cffrinv';e.className='card';document.body.appendChild(e)}
+  e.style.display=document.getElementById('cfinv')?'none':'';var k=x.num+':'+x.r.ts;if(e.getAttribute('data-k')==k)return;e.setAttribute('data-k',k);
+  e.innerHTML='<p style="margin-top:0"><b>'+name(x.p.n)+'</b> приглашает тебя в друзья</p><div class="acts"><button class="btn pri" onclick="gFrAns('+(+x.num)+',1)">Принять</button><button class="btn" onclick="gFrAns('+(+x.num)+',0)">Отклонить</button></div>'}
+function get_ban(){try{return JSON.parse(localStorage.getItem('cfban'))}catch(e){return null}}
+function setState(num,st,msg){return api('/issues/'+num).then(function(it){var r=parse(it);if(!my(r))throw 1;r.st=st;r.ts=Date.now();
+  return api('/issues/'+num,'PATCH',{body:JSON.stringify(r)}).then(function(){FR[num]=r;changed();if(msg)toast(msg)})})}
+window.gFrAns=function(num,ok){var r=FR[num];if(!r||r.b!=HWC.uid)return;var k=num+':'+r.ts;NOTE[k]=1;popup();
+  setState(num,ok?'ok':'no',ok?'Теперь вы друзья':'').catch(function(){delete NOTE[k];popup();toast('Нет связи, попробуй ещё раз')})};
+window.gFrAdd=function(u){if(busy||!u||u==HWC.uid)return;var n=find(u),r=n&&FR[n];
+  if(r&&r.st=='ok')return;
+  if(r&&r.st=='req'){if(r.b==HWC.uid)gFrAns(+n,1);else toast('Приглашение уже отправлено');return}
+  var p=(S.d?players(S.d):[]).concat(ONL.map(function(o){return {u:o.uid,n:o.n}})).filter(function(x){return x.u==u})[0];if(!p)return;
+  var rec={k:'fr',a:HWC.uid,an:who(),b:u,bn:String(p.n),st:'req',ts:Date.now()};busy=true;
+  write(n?+n:0,'CF друзья '+rec.an,rec).then(function(it){FR[it.number]=rec;changed();toast('Приглашение в друзья отправлено')}).catch(function(){toast('Приглашение не отправилось')}).then(function(){busy=false;paint()})};
+window.gFrDel=function(num){if(sure!=num){sure=num;draw();setTimeout(function(){if(sure==num){sure='';if(cur==7&&G=='f')draw()}},3000);return}
+  sure='';setState(num,'del','Удалён из друзей').catch(function(){toast('Нет связи, попробуй ещё раз')})};
+window.gFrJoin=function(n){tab(7);gLobby('join');var el=document.getElementById('lc');if(el){el.value=n;gLobbyJoin()}};
+
+/* экран «Друзья» */
+N.f='Друзья';I.f=function(){S={};sure='';setTimeout(function(){loadAll();scan()})};
+V.f=function(){
+  if(!hwOk())return '<p>Чтобы добавить друзей, подключи Д/З.</p>';
+  var L=list('ok'),on={};onlineNow().forEach(function(p){on[p.uid]=p});
+  if(!L.length)return '<p>'+(loaded?'Пока нет друзей. Создай лобби и нажми «В друзья» у игрока.':'Загружаю…')+'</p>';
+  return L.sort(function(a,b){return (!!on[b.p.u])-(!!on[a.p.u])}).map(function(x){var o=on[x.p.u];
+    return '<div class="card" style="text-align:left"><b>'+(o?'🟢 ':'⚪ ')+name(o?o.n:x.p.n)+'</b><div style="color:var(--mut);margin:4px 0 10px">'+(o?(o.l?'Ждёт в лобби':'В сети'):'Не в сети')+'</div>'
+      +(o&&o.l?'<button class="btn m pri" onclick="gFrJoin('+(+o.l)+')">Присоединиться к лобби</button>':'')
+      +'<button class="btn m" onclick="gFrDel('+(+x.num)+')">'+(sure==x.num?'Точно удалить?':'Удалить из друзей')+'</button></div>'}).join('')};
+
+/* кнопки «В друзья» внутри лобби */
+function card(){var d=S&&S.d;if(!d||d.g||seat(d)<0)return '';var seen={},L=[];seen[HWC.uid]=1;
+  players(d).map(function(p){return {u:p.u,n:p.n}}).concat(onlineNow().map(function(p){return {u:p.uid,n:p.n}})).forEach(function(p){if(p.u&&!seen[p.u]){seen[p.u]=1;if(!isFriend(p.u))L.push(p)}});
+  if(!L.length)return '';
+  return '<div class="card" style="text-align:left"><b>Добавить в друзья</b>'+L.map(function(p){var n=find(p.u),r=n&&FR[n],w=r&&r.st=='req';
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px"><span>'+name(p.n)+'</span><button class="btn" style="flex:none;width:auto" data-u="'+esc(String(p.u))+'" onclick="gFrAdd(this.getAttribute(\'data-u\'))">'+(w?(r.b==HWC.uid?'Принять':'Отправлено'):'В друзья')+'</button></div>'}).join('')+'</div>'}
+function paint(){var e=document.getElementById('cffr');if(!e)return;var h=card();if(e._h!==h){e._h=h;e.innerHTML=h}}
+var lobbyView=V.l;
+V.l=function(){var h=lobbyView(),d=S.d;return d&&!d.g&&seat(d)>=0?h+'<div id="cffr">'+card()+'</div>':h};
+
+/* друзья видят, что ты ждёшь в лобби */
+window.cfMyLobby=function(){return G=='l'&&S&&S.d&&S.num&&S.d.x==HWC.uid?S.num:0};
+setInterval(function(){paint();popup();var l=cfMyLobby();if(l!=lastLobby&&!PBUSY){lastLobby=l;PB=0;beat()}},2000);
+setTimeout(loadAll,2500);
+})();
 window.gamesPage=page;
 })();
 </script>
