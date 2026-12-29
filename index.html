@@ -531,10 +531,21 @@ function bad(t,isName){
   for(var i=list.length-2;i>=0;i--)if(list[i].length<4&&list[i+1].length<4&&/^(?:сука|суки|хуй|бля|блядь|блять|дебил|лох|чмо)$/.test(list[i]+list[i+1]))list.push(list[i]+list[i+1]);
   return list.some(function(x){return badWord(x,s,isName)})}
 function noBad(){for(var i=0;i<arguments.length;i++)if(bad(arguments[i])){toast('Нельзя: маты, оскорбления и 18+');return false}return true}
-function nameOk(n){if(bad(n,true)){toast('В имени нельзя писать оскорбления и маты');return false}return true}
+/* ник: мат можно, оскорбление конкретного человека и национальные клички нельзя */
+var SLUR=/жид(?:$|ы|ов|яр)|ниггер|^nigg|чурк|^хач/;
+var PEOPLE=/ярик|ярос[лч]|yarik|саш[аекиу]|sasha|димa|дима|димк|диман|dima|ваня|ванек|ванька|vanya|маша|машк|masha|даша|дашк|dasha|паша|пашк|петя|петьк|миша|мишк|misha|коля|колян|толик|вася|васьк|леша|лешк|алеша|алекс|андре[йя]|артем|artem|максим|maxim|никит|nikit|кирил|kiril|егор|egor|илья|ильюх|матве|тимур|тимоф|данил|даня|данек|danil|влад|vlad|роман|ромка|серег|сергей|женя|женек|костя|костик|антон|anton|арсен|глеб|денис|денчик|захар|игорь|лев[аы]|марк|паве?л|руслан|степ[аы]н|степка|федор|юрий|юрка|аня|анька|анюта|настя|настюх|катя|катька|лиза|лизк|соня|сонька|полин|вика|викул|алина|алиса|ксюш|крис|ульян|варя|варвар|милана|арина|диана|карина|вероник|татьян|танька|юлька|юлия|ольга|ирка|ирина|света|светк|надя|софия|софья/;
+function nameBad(n){
+  if(!bad(n,true)&&!/[hx]uy?[e3]s[o0]s/i.test(n))return false;
+  var s=String(n);if(s.normalize)s=s.normalize('NFKC');
+  s=s.toLowerCase().replace(/ё/g,'е').replace(/[\u00ad\u0300-\u036f\u200b-\u200f\u2060\ufeff]/g,'');
+  var w=s.split(/[^a-zа-я0-9@$*]+/).filter(function(x){return x&&!/^\d+$/.test(x)});
+  /* буквы через пробел считаются одним словом */
+  if(w.length>1&&w.every(function(x){return x.length==1}))w=[w.join('')];
+  return w.length!=1||SLUR.test(w[0])||PEOPLE.test(w[0])}
+function nameOk(n){if(nameBad(n)){toast('Нельзя оскорблять конкретного человека в нике');return false}return true}
 function cleanT(t){return bad(t)?'[скрыто фильтром]':t}
-function cleanN(n){return bad(n,true)?'':n}
-function cleanDeep(o){if(o&&typeof o=='object')Object.keys(o).forEach(function(k){var v=o[k];if(typeof v=='string'){if((k=='n'||k=='xn'||k=='on')&&bad(v,true))o[k]='Игрок'}else cleanDeep(v)});return o}
+function cleanN(n){return nameBad(n)?'':n}
+function cleanDeep(o){if(o&&typeof o=='object')Object.keys(o).forEach(function(k){var v=o[k];if(typeof v=='string'){if((k=='n'||k=='xn'||k=='on')&&nameBad(v))o[k]='Игрок'}else cleanDeep(v)});return o}
 /* полное удаление: сначала вся запись, если токену это запрещено, стираем содержимое */
 function hwWipe(id){function ok(r){if(!r.ok)throw r.status;return r.json()}
   return hwApi('/issues/'+id,{nc:1}).then(ok).then(function(it){
