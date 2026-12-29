@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head>
+<head><script>try{if(!localStorage.getItem('cfacc_first'))localStorage.setItem('cfacc_first',localStorage.length?'old':'new')}catch(e){}</script>
 <meta charset="utf-8">
 <title>Classflow — расписание звонков</title>
 <meta name="claude:search" content="Приложение «Расписание звонков» с шестью вкладками: «Сегодня», «Предметы», «Звонки», «Виджеты», «Темы» и «Настройки». На первой — круговой таймер до конца урока или перемены и лента дня. В «Звонках» задаётся одно расписание звонков с любыми переменами, а в «Предметах» названия уроков по дням идут по этому расписанию. Шесть цветовых тем, включаемые виджеты и код расписания, которым можно поделиться с другом. Виджет можно открыть на весь экран и закрепить ярлыком на главном экране телефона.">
@@ -471,12 +471,15 @@ function setFont(f){DEVN=f?0:DEVN+1;if(DEVN>=10&&lsg('cfg_devshow')!='1'){lss('c
 var DEVN=0,DEVASK=false;
 function lsg(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function isDev(){return lsg('cfg_dev')=='1'}
-function devHtml(){if(lsg('cfg_devshow')!='1')return '';
-  if(isDev())return '<div class="sec"><div class="lbl">РАЗРАБОТЧИК</div><p>Режим включён: во вкладке Д/З можно удалить любое задание</p><button class="btn" onclick="devOff()">Выключить</button></div>';
+var DEVS={};try{DEVS=JSON.parse(localStorage.getItem('cfdevs'))||{}}catch(e){}
+function isOwner(){return lsg('cfg_dev')=='2'}
+function isDev(){return isOwner()||!!(HWC&&DEVS[HWC.uid])}
+function devHtml(){if(!isDev()&&lsg('cfg_devshow')!='1')return '';
+  if(isDev())return '<div class="sec"><div class="lbl">РАЗРАБОТЧИК</div><p>Режим включён: во вкладке Д/З можно удалить любое задание</p></div>';
+  if(lsg('cfg_devused')=='1')return '';
   return '<div class="sec">'+(DEVASK?'<input class="tin" id="devpw" type="password" placeholder="Пароль"><button class="btn pri" onclick="devIn()">Войти</button>':'<button class="btn" onclick="DEVASK=true;render()">Настройка для разработчика</button>')+'</div>'}
 function devHash(t){var v=2166136261;for(var i=0;i<t.length;i++)v=Math.imul(v^t.charCodeAt(i),16777619)>>>0;return v}
-window.devIn=function(){var e=document.getElementById('devpw');if(!e||devHash(e.value)!=2190465461){toast('Неверный пароль');return}lss('cfg_dev','1');DEVASK=false;toast('Режим разработчика включён');render()};
+window.devIn=function(){var e=document.getElementById('devpw');if(!e||lsg('cfg_devused')=='1'||devHash(e.value)!=669602069){toast('Неверный пароль');return}lss('cfg_dev','2');lss('cfg_devused','1');DEVASK=false;toast('Режим разработчика включён');render()};
 window.devOff=function(){lss('cfg_dev','');lss('cfg_devshow','');DEVASK=false;render()};
 var BADRE=new RegExp('^(?:'+[
  '(?:на|по|за|вы|у|от|до|про|пере|при|ни|не|о|раз|рас|из|ис|съ|объ|подъ|долбо|а)?(?:ху[йеяию]|пизд|пезд|еб(?:а|у|и|л|н|ы|ок|ен)|пидор|пидар|педик|педераст|дроч)',
@@ -2754,7 +2757,7 @@ function content(){
   if(!UI.list)h+='<p>'+(UI.err||'Загружаю игроков…')+'</p>';
   else{
     var free=UI.list.filter(function(p){return !active(BANS[p.u])}),n=free.filter(function(p){return UI.sel[p.u]}).length;
-    h+=free.length?'<p>'+(UI.one?'Кого баним:':'Выбери игроков:')+'</p>'+free.map(function(p){return '<button class="btn m'+(UI.sel[p.u]?' pri':'')+'" onclick="banPick(\''+esc(p.u)+'\')">'+(UI.sel[p.u]?'✓ ':'')+esc(p.n)+' <small>#'+esc(p.u.slice(1,5))+'</small></button>'}).join(''):'<p>Некого банить</p>';
+    h+=free.length?'<p>'+(UI.one?'Кого баним:':'Выбери игроков:')+'</p>'+free.map(function(p){return '<button class="btn m'+(UI.sel[p.u]?' pri':'')+'" onclick="banPick(\''+esc(p.u)+'\')">'+(UI.sel[p.u]?'✓ ':'')+(p.f?'★ ':'')+esc(p.n)+' <small>#'+esc(p.u.slice(1,5))+'</small></button>'}).join(''):'<p>Некого банить</p>';
     if(n){h+='<p>На сколько?</p><button class="btn m'+(UI.mode=='f'?' pri':'')+'" onclick="banMode(\'f\')">Навсегда</button><button class="btn m'+(UI.mode=='t'?' pri':'')+'" onclick="banMode(\'t\')">Временно</button>';
       if(UI.mode=='t')h+='<p>Срок, дней:</p><input class="tin" id="bandays" type="number" inputmode="numeric" min="1" max="3650" value="'+esc(UI.days)+'" oninput="banDays(this.value)">';
       if(UI.mode)h+='<button class="btn m pri" onclick="banDo()">'+(UI.busy?'Подожди…':'Забанить ('+n+')')+'</button>'}
@@ -2763,7 +2766,7 @@ function content(){
   }
   return h+'<button class="btn m" onclick="banClose()">Закрыть</button></div>'}
 var dev0=devHtml;
-devHtml=function(){var h=dev0();return isDev()&&lsg('cfg_devshow')=='1'?h+'<div class="sec"><button class="btn pri" onclick="banOpen()">Бан</button></div>':h};
+devHtml=function(){var h=dev0();return isDev()?h+'<div class="sec"><button class="btn pri" onclick="banOpen()">Бан</button></div>':h};
 window.banOpen=function(){if(!isDev())return;if(!hwOk()){toast('Сначала подключи Д/З');return}UI.open=true;UI.one=false;UI.list=null;UI.sel={};UI.mode='';UI.err='';paint();
   players().then(function(l){UI.list=l;paint()}).catch(function(){UI.err='Нет связи или доступа';paint()})};
 /* то же окно из таблицы лидеров, сразу с выбранным игроком */
@@ -2784,6 +2787,142 @@ window.banDo=function(){if(UI.busy||!isDev())return;
 window.banUndo=function(u){if(UI.busy||!isDev())return;UI.busy=true;
   save(function(b){delete b[u]}).then(function(){toast('Разбанен')},function(){toast('Не вышло разбанить')}).then(function(){UI.busy=false;paint()})};
 
+/* разработчики: назначает и снимает только владелец кода */
+var DT='CF разработчики',DN_=+lsg('cfdevs_n')||0,DU={open:false,list:null,busy:false,err:''};
+function isDevIssue(it){return it.title==DT&&raw(it).k=='dev'}
+function findDevs(){
+  if(DN_)return api('/issues/'+DN_).then(function(it){if(isDevIssue(it))return it;DN_=0;return findDevs()});
+  function go(p){return api('/issues?state=closed&sort=updated&per_page=100&page='+p).then(function(l){var it=l.filter(isDevIssue)[0];if(it){DN_=it.number;lss('cfdevs_n',String(DN_));return it}return l.length<100||p>=20?null:go(p+1)})}
+  return go(1)}
+function setDevs(d){var j=JSON.stringify(d||{});if(j==JSON.stringify(DEVS))return;DEVS=d||{};lss('cfdevs',j);render()}
+function loadDevs(){if(!hwOk())return;findDevs().then(function(it){if(it)setDevs(raw(it).d)}).catch(function(){})}
+function devPaint(){var w=document.getElementById('devwin');
+  if(!DU.open){if(w)w.remove();return}
+  if(!w){w=document.createElement('div');w.id='devwin';w.setAttribute('role','dialog');w.style.cssText='position:fixed;inset:0;z-index:75;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px';
+    w.innerHTML='<div style="width:100%;max-width:420px;max-height:84vh;overflow-y:auto;background:var(--bg);border:1px solid var(--ln);border-radius:22px;padding:18px"></div>';document.body.appendChild(w)}
+  var h='<div class="lbl">РАЗРАБОТЧИКИ</div>';
+  if(!DU.list)h+='<p>'+(DU.err||'Загружаю…')+'</p>';
+  else{var mk=Object.keys(DEVS);h+='<p>Выбери игрока:</p>'+DU.list.filter(function(p){return !DEVS[p.u]}).map(function(p){return '<button class="btn m" onclick="devSet(\''+esc(p.u)+'\',1)">'+(p.f?'★ ':'')+esc(p.n)+' <small>#'+esc(p.u.slice(1,5))+'</small></button>'}).join('');h+='<p>Разработчики:</p>'+(Object.keys(DEVS).map(function(u){return '<button class="btn m" onclick="devSet(\''+esc(u)+'\',0)">Удалить: '+esc(cleanN(DEVS[u].n)||'Игрок')+' <small>#'+esc(u.slice(1,5))+'</small></button>'}).join('')||'<p>Пока никого</p>');
+    if(DU.busy)h+='<p>Подожди…</p>'}
+  w.firstChild.innerHTML=h+'<button class="btn m" onclick="devClose()">Закрыть</button>'}
+window.devOpen=function(){if(!isOwner())return;if(!hwOk()){toast('Сначала подключи Д/З');return}DU.open=true;DU.list=null;DU.err='';devPaint();
+  Promise.all([players(),findDevs()]).then(function(r){setDevs(r[1]?raw(r[1]).d:{});DU.list=r[0];devPaint()}).catch(function(){DU.err='Нет связи или доступа';devPaint()})};
+window.devClose=function(){DU.open=false;devPaint()};
+window.devSet=function(u,on){if(DU.busy||!isOwner())return;DU.busy=true;devPaint();
+  var p=DU.list.filter(function(x){return x.u==u})[0];
+  findDevs().then(function(it){var d=it?raw(it).d||{}:{};if(on)d[u]={n:p?p.n:'Игрок'};else delete d[u];
+    return write(it&&it.number,DT,{k:'dev',d:d}).then(function(j){DN_=j.number;lss('cfdevs_n',String(DN_));setDevs(d);toast(on?'Разработчик добавлен':'Разработчик удалён')})})
+  .catch(function(){toast('Не получилось сохранить')}).then(function(){DU.busy=false;devPaint()})};
+var dev1=devHtml;
+devHtml=function(){return dev1()+(isOwner()?'<div class="sec"><button class="btn pri" onclick="devOpen()">Разработчики</button></div>':'')};
+var back1=window.onBack;window.onBack=function(){if(DU.open){devClose();return true}return back1?back1():false};
+/* код vadim1309 один на все телефоны: выигрывает самая ранняя запись */
+var OT='CF владелец',claiming=false;
+function firstClaim(){
+  function go(p){return hwApi('/issues?state=all&sort=created&direction=asc&per_page=100&page='+p,{nc:true}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(l){
+    var it=l.filter(function(x){return x.title==OT&&raw(x).k=='own'})[0];return it||(l.length<100?null:go(p+1))})}
+  return go(1)}
+function claim(){return firstClaim().then(function(it){if(it)return raw(it).u==HWC.uid;
+  return write(0,OT,{k:'own',u:HWC.uid}).then(function(j){return firstClaim().then(function(f){return !f||f.number>=j.number||raw(f).u==HWC.uid})})})}
+window.devIn=function(){var e=document.getElementById('devpw');if(claiming)return;
+  if(!e||lsg('cfg_devused')=='1'||devHash(e.value)!=669602069){toast('Неверный пароль');return}
+  if(!hwOk()){toast('Нужен интернет и подключённые Д/З');return}claiming=true;
+  claim().then(function(ok){lss('cfg_devused','1');DEVASK=false;if(ok){lss('cfg_dev','2');toast('Режим разработчика включён')}else toast('Этот код уже активирован');render()})
+  .catch(function(){toast('Нет связи, попробуй ещё раз')}).then(function(){claiming=false})};
+/* телефоны, где код включили прошлой версией */
+function checkOwner(){if(!isOwner()||!hwOk())return;claim().then(function(ok){if(!ok){lss('cfg_dev','');DU.open=false;devPaint();render()}}).catch(function(){})}
+checkOwner();
+/* идентификатор телефона: переживает переустановку */
+var PH='';try{var raw_=window.CFID?String(CFID.id()||''):'';if(raw_)PH='d'+devHash('cf1'+raw_).toString(36)+devHash(raw_+'cf2').toString(36)}catch(e){}
+try{if(window.Android&&!window.CFID&&!sessionStorage.getItem('cfid_r')){sessionStorage.setItem('cfid_r','1');setTimeout(function(){location.reload()},1200)}}catch(e){}
+/* владельца кода забанить нельзя; забаненному закрыты настройки и права разработчика */
+var OWN=lsg('cfown_u')||'';
+function loadOwn(){if(!hwOk())return;firstClaim().then(function(it){var u=it?raw(it).u:'';if(u==OWN)return;OWN=u;lss('cfown_u',u);draw()}).catch(function(){})}
+var mine0=mine;mine=function(){return isOwner()?null:mine0()};
+var isDev0=isDev;isDev=function(){return isDev0()&&!mine()};
+var save0=save;save=function(change){return save0(function(b){change(b);if(OWN)delete b[OWN];if(isOwner())delete b[HWC.uid]})};
+var players0=players;players=function(){return players0().then(function(l){return l.filter(function(p){return p.u!=OWN})})};
+var purge0=purge;purge=function(ids){return purge0(ids.filter(function(u){return u!=OWN}))};
+var row0=window.banRow;window.banRow=function(i){var x=S&&S.rows&&S.rows[i];if(x&&x.uid==OWN){toast('Этого игрока забанить нельзя');return}row0(i)};
+/* разбан снимает и связанные баны этого телефона */
+window.banUndo=function(u){if(UI.busy||!isDev())return;UI.busy=true;
+  save(function(b){var g=(b[u]&&b[u].src)||u;var hs={};Object.keys(b).forEach(function(k){if((k==g||b[k].src==g)&&b[k].ph)hs[b[k].ph]=1});Object.keys(b).forEach(function(k){if(k==g||b[k].src==g||hs[b[k].ph])delete b[k]})}).then(function(){toast('Разбанен')},function(){toast('Не вышло разбанить')}).then(function(){UI.busy=false;paint()})};
+/* все id, под которыми были на этом телефоне: забанен один - банится и новый */
+var IDS=load('cfuids',[]),linking=false;if(IDS.indexOf(HWC.uid)<0){IDS.push(HWC.uid);lss('cfuids',JSON.stringify(IDS))}
+function link(){if(linking||isOwner()||!hwOk())return;var me=HWC.uid,cur=BANS[me],o=null;
+  if(active(cur)){if(!PH||cur.ph)return}
+  else{o=Object.keys(BANS).filter(function(u){return active(BANS[u])&&(IDS.indexOf(u)>=0||(PH&&BANS[u].ph==PH))})[0];if(!o)return}
+  linking=true;var n=cleanN(HWC.name)||'Игрок';
+  save(function(b){if(!o){if(b[me]&&PH)b[me].ph=PH}else if(active(b[o])){b[me]={n:n,until:b[o].until,src:b[o].src||o};if(PH)b[me].ph=PH}}).catch(function(){}).then(function(){linking=false})}
+var enforce0=enforce;enforce=function(){enforce0();link()};
+var dv=devHtml;devHtml=function(){return dv()+(isDev()?'<div class="sec"><p>Бан по телефону: '+(PH?'работает':'не работает')+'</p></div>':'')};
+var set0=settings;settings=function(){var b=mine();if(!b)return set0();
+  return '<div id="gm"><div class="w"><h2>Доступ к настройкам закрыт</h2><p>Тебя забанил разработчик '+(b.until===0?'навсегда':'до '+new Date(b.until).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))+'</p></div></div>'};
+var setB0=setBans;setBans=function(b){var was=!!mine();setB0(b);if(was!=!!mine()&&cur==4)render()};
+var tabB=window.tab;window.tab=function(i){tabB(i);if(i==4){refresh();loadOwn()}};
+loadOwn();setInterval(function(){if(!document.hidden){refresh();loadOwn()}},120000);setTimeout(refresh,1500);
+/* друзья владельца сверху и поиск по имени */
+function friends(){var m={},F=get('friends')||{};Object.keys(F).forEach(function(k){var r=F[k];if(!r||r.st!='ok')return;if(r.a==HWC.uid)m[r.b]=r.bn;else if(r.b==HWC.uid)m[r.a]=r.an});return m}
+var players1=players;players=function(){return players1().then(function(l){if(!isOwner())return l;var f=friends(),have={};
+  l.forEach(function(p){have[p.u]=1;p.f=!!f[p.u]});
+  Object.keys(f).forEach(function(u){if(!have[u]&&u!=OWN)l.push({u:u,n:cleanN(f[u])||'Игрок',f:true})});
+  return l.sort(function(a,b){return (b.f?1:0)-(a.f?1:0)||a.n.localeCompare(b.n,'ru')})})};
+var SQ={ban:{on:false,q:''},dev:{on:false,q:''}};
+function norm(s){return String(s).toLowerCase().replace(/ё/g,'е').trim()}
+function finder(id,st,list){var w=document.getElementById(id);if(!w){st.on=false;st.q='';return}
+  var box=w.firstChild;box.style.cssText+=';display:flex;flex-direction:column;gap:8px';
+  [].forEach.call(box.children,function(c){c.style.flex='none';if(c.tagName=='BUTTON'){c.style.width='100%';c.style.margin='0'}});
+  if(!list)return;
+  var items=[].filter.call(box.children,function(c){return /^(banPick|banUndo|devSet)\(/.test(c.getAttribute('onclick')||'')});
+  var lens=document.createElement('button');lens.className='btn m cf-lens';lens.textContent='🔍 Поиск';lens.style.cssText='flex:none;width:100%;margin:0';
+  var inp=document.createElement('input');inp.className='tin cf-q';inp.placeholder='Имя';inp.value=st.q;inp.style.cssText='flex:none;display:'+(st.on?'':'none');
+  var none=document.createElement('p');none.textContent='Никого не найдено';
+  function apply(){var q=norm(st.q),n=0;items.forEach(function(c){var t=norm(c.textContent.replace(/^(✓ |★ |Удалить: |Разбанить: )+/,''));var ok=!q||t.indexOf(q)>=0;c.style.display=ok?'':'none';if(ok)n++});none.style.display=q&&!n?'':'none'}
+  lens.onclick=function(){st.on=!st.on;if(!st.on){st.q='';inp.value=''}inp.style.display=st.on?'':'none';if(st.on)inp.focus();apply()};
+  inp.oninput=function(){st.q=inp.value;apply()};
+  var after=box.children[1]||null;box.insertBefore(lens,after);box.insertBefore(inp,after);box.insertBefore(none,after);apply()}
+var paint1=paint;paint=function(){paint1();finder('banwin',SQ.ban,UI.list)};
+var devPaint1=devPaint;devPaint=function(){var w=document.getElementById('devwin'),y=w?w.firstChild.scrollTop:0;devPaint1();finder('devwin',SQ.dev,DU.list);w=document.getElementById('devwin');if(w)w.firstChild.scrollTop=y};
+/* вход по заявке: переустановивший начинает без доступа */
+if(!localStorage.getItem('cfhw2'))hwSave();
+var AT='CF доступ',AL=null,AB=false,AW=false,ANUM=+lsg('cfacc_n')||0;
+var REC=lsg('cfrec');if(!REC){REC='';var AZ='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',rr=crypto.getRandomValues(new Uint8Array(10));for(var i=0;i<10;i++)REC+=AZ[rr[i]%32];lss('cfrec',REC)}
+function isAcc(it){return it.title==AT&&raw(it).k=='acc'}
+function findAcc(){if(ANUM)return api('/issues/'+ANUM).then(function(it){if(isAcc(it))return it;ANUM=0;return findAcc()});
+  function go(p){return api('/issues?state=closed&sort=updated&per_page=100&page='+p).then(function(l){var it=l.filter(isAcc)[0];return it||(l.length<100?null:go(p+1))})}
+  return go(1)}
+function saveAcc(change){return findAcc().then(function(it){var a=it?raw(it).a||{}:{};change(a);return write(it&&it.number,AT,{k:'acc',a:a}).then(function(j){ANUM=j.number;lss('cfacc_n',String(ANUM));AL=a})})}
+function passed(){return lsg('cfacc_ok')=='1'||lsg('cfacc_first')=='old'||isDev()}
+function gate(){var w=document.getElementById('accwin'),me=AL&&AL[HWC.uid];
+  if(!hwOk()||(me?me.st=='ok':passed())){if(w)w.remove();return}
+  if(!w){w=document.createElement('div');w.id='accwin';w.style.cssText='position:fixed;inset:0;z-index:100;background:var(--bg);overflow-y:auto;padding:40px 20px';document.body.appendChild(w)}
+  var st=me?me.st:'';if(w.getAttribute('data-s')==st&&w.firstChild)return;w.setAttribute('data-s',st);
+  w.innerHTML='<div class="lbl">ВХОД</div>'+(st=='wait'?'<p>Заявка отправлена. Жди одобрения.</p>':st=='no'?'<p>Заявка отклонена.</p>':'<p>Напиши имя и фамилию. Разработчик одобрит вход.</p><input class="tin" id="accname" maxlength="40" placeholder="Имя и фамилия"><button class="btn pri" onclick="accAsk()">Отправить заявку</button>')+'<p>Уже был одобрен? Введи код восстановления:</p><input class="tin" id="acccode" placeholder="Код"><button class="btn" onclick="accBack()">Восстановить</button>'}
+function syncAcc(){if(!hwOk()||AB)return;AB=true;
+  findAcc().then(function(it){AL=it?raw(it).a||{}:{};var me=AL[HWC.uid];
+    if(me){if(me.st=='ok')lss('cfacc_ok','1');else{lss('cfacc_ok','');lss('cfacc_first','new')}}
+    if(passed()&&(!me||!me.c))return saveAcc(function(a){a[HWC.uid]={n:(a[HWC.uid]||{}).n||cleanN(HWC.name)||'Игрок',st:'ok',c:devHash(REC)}})})
+  .catch(function(){}).then(function(){AB=false;gate();accPaint()})}
+window.accAsk=function(){var n=cleanN(document.getElementById('accname').value||'').trim();if(n.length<3){toast('Напиши имя и фамилию');return}
+  if(AB)return;AB=true;saveAcc(function(a){a[HWC.uid]={n:n,st:'wait',c:devHash(REC)}}).catch(function(){toast('Не отправилось')}).then(function(){AB=false;gate()})};
+window.accBack=function(){var c=(document.getElementById('acccode').value||'').trim().toUpperCase(),h=devHash(c);
+  findAcc().then(function(it){var a=it?raw(it).a||{}:{},u=Object.keys(a).filter(function(k){return a[k].c==h&&a[k].st=='ok'})[0];
+    if(c.length!=10||!u){toast('Код не подходит');return}
+    HWC.uid=u;hwSave();lss('cfrec',c);lss('cfacc_ok','1');location.reload()}).catch(function(){toast('Нет связи')})};
+function accPaint(){var w=document.getElementById('reqwin');if(!AW){if(w)w.remove();return}
+  if(!w){w=document.createElement('div');w.id='reqwin';w.style.cssText='position:fixed;inset:0;z-index:80;background:var(--bg);overflow-y:auto;padding:40px 20px';document.body.appendChild(w)}
+  var ids=Object.keys(AL||{}).filter(function(u){return AL[u].st=='wait'});
+  w.innerHTML='<div class="lbl">ЗАЯВКИ</div>'+(ids.map(function(u){var n=AL[u].n,bad=Object.keys(BANS).some(function(k){return active(BANS[k])&&String(BANS[k].n).toLowerCase()==n.toLowerCase()});
+    return '<p><b>'+esc(cleanN(n))+'</b>'+(bad?' ⚠ имя как у забаненного':'')+'</p><button class="btn pri" onclick="accSet(\''+esc(u)+'\',\'ok\')">Принять</button> <button class="btn" onclick="accSet(\''+esc(u)+'\',\'no\')">Отклонить</button>'}).join('')||'<p>Заявок нет</p>')+'<p><button class="btn" onclick="accClose()">Закрыть</button></p>'}
+window.accOpen=function(){if(!isDev())return;AW=true;accPaint();syncAcc()};
+window.accClose=function(){AW=false;accPaint()};
+window.accSet=function(u,st){if(!isDev())return;saveAcc(function(a){if(a[u])a[u].st=st}).then(accPaint,function(){toast('Не вышло')})};
+var dv2=devHtml;devHtml=function(){return dv2()+(isDev()?'<div class="sec"><button class="btn pri" onclick="accOpen()">Заявки</button></div>':'')};
+var set2=settings;settings=function(){var h=set2();return mine()?h:h+'<div class="sec"><div class="lbl">КОД ВОССТАНОВЛЕНИЯ</div><p>Сохрани и никому не показывай: <b>'+REC+'</b></p></div>'};
+var back2=window.onBack;window.onBack=function(){if(AW){accClose();return true}return back2?back2():false};
+gate();syncAcc();setInterval(function(){if(!document.hidden)syncAcc()},30000);
+loadDevs();setInterval(function(){if(!document.hidden)loadDevs()},300000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)loadDevs()});
 enforce();refresh();
 setInterval(function(){if(cur==7&&!document.hidden)refresh()},60000);
 })();
